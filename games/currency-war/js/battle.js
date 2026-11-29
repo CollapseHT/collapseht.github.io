@@ -368,7 +368,7 @@ export class Battle {
       const dmg = ev.d || 0;
       row.total += dmg;
       if (ev.x === 'ult') row.ult += dmg;
-      else if (['splash', 'follow', 'erudition', 'bolt', 'counter'].includes(ev.x)) row.skill += dmg;
+      else if (['splash', 'follow', 'erudition', 'bolt', 'counter', 'beast'].includes(ev.x)) row.skill += dmg;
     }
     if (!rows.length) return '';
     const mySide = this.ctx?.mySide || 'A';

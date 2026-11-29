@@ -131,7 +131,26 @@ export function rollShop(player, pool, rng) {
   // 已經三星的角色不再出現在這名玩家的商店；剩餘牌也從共用池移除。
   const completed = new Set(allUnits(player).filter((u) => u.star >= 3).map((u) => u.unitId));
   for (const id of completed) pool[id] = 0;
-  const odds = shopOdds(player.level);
+  const odds = shopOdds(player.level).slice();
+  const traits = activeTraits(player);
+  const guild = traits.find((t) => t.id === 'guild');
+  const rail = traits.find((t) => t.id === 'rail');
+  const guildStars = allUnits(player).filter((u) => u.star >= 3 && UNIT_MAP[u.unitId]?.traits.includes('guild')).length;
+  if (guild && guildStars > 0) {
+    // 千星商會：三星成員讓高費商店出現率上升
+    const shift = Math.min(15, guildStars * 3);
+    odds[0] = Math.max(0, odds[0] - shift * 0.6);
+    odds[1] = Math.max(0, odds[1] - shift * 0.4);
+    odds[3] += shift * 0.5;
+    odds[4] += shift * 0.5;
+  }
+  if (rail) {
+    // 開拓銀軌：開拓力轉化為高費員工出現率
+    const shift = Math.min(10, rail.tier * 2);
+    odds[0] = Math.max(0, odds[0] - shift);
+    odds[3] += shift * 0.5;
+    odds[4] += shift * 0.5;
+  }
   const shop = [];
   for (let i = 0; i < GAME.shopSize; i++) {
     const cost = pickCost(odds, rng, pool, completed);
@@ -709,6 +728,7 @@ export function simulateCombat(playerA, playerB, seed = 1) {
   const MAX_T = GAME.combatMaxMs / 1000;
   let nextRegen = 1;
   let nextXianzhou = 3.5;
+  let nextBeast = 2.5;
   let ended = false;
   let winner = 'draw';
 
@@ -855,6 +875,23 @@ export function simulateCombat(playerA, playerB, seed = 1) {
     }
   }
 
+  function castBeast(side, tier) {
+    const enemies = aliveEnemies(side);
+    if (!enemies.length) return;
+    const allies = all.filter((f) => f.side === side && f.alive);
+    if (!allies.length) return;
+    const avgAtk = allies.reduce((s, f) => s + f.atk, 0) / allies.length;
+    const hits = Math.min(4, 1 + tier);
+    const power = 0.3 + 0.12 * tier;
+    const source = allies[0];
+    for (let i = 0; i < hits; i++) {
+      const target = pick(rng, aliveEnemies(side));
+      if (!target) break;
+      const dmg = Math.max(1, Math.round(avgAtk * power));
+      damage(target, dmg, source, 'beast');
+    }
+  }
+
   function castXianzhou(side, tier) {
     const enemies = aliveEnemies(side);
     if (!enemies.length) return;
@@ -904,6 +941,15 @@ export function simulateCombat(playerA, playerB, seed = 1) {
         }
       }
       if (poisonA || poisonB) push({ t: Math.round(t * 100) / 100, k: 'dot' });
+    }
+
+    // 奇獸花園：奇美拉週期攻擊
+    if (t >= nextBeast) {
+      const gardenA = traitsA.find((x) => x.id === 'garden')?.tier || 0;
+      const gardenB = traitsB.find((x) => x.id === 'garden')?.tier || 0;
+      if (gardenA) castBeast('A', gardenA);
+      if (gardenB) castBeast('B', gardenB);
+      nextBeast += Math.max(2.8, 4.4 - Math.max(gardenA, gardenB) * 0.3);
     }
 
     // 仙舟神君

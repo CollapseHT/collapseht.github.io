@@ -729,6 +729,8 @@ for (const unit of UNITS) {
   if (kit.stats) unit.stats = { ...kit.stats };
   if (kit.element) unit.element = kit.element;
   if (kit.ult) unit.ult = kit.ult;
+  if (kit.basicName) unit.basicName = kit.basicName;
+  if (kit.basicDesc) unit.basicDesc = kit.basicDesc;
   if (kit.ultName) unit.ultName = kit.ultName;
   if (kit.skillName) unit.skillName = kit.skillName;
   if (kit.talentName) unit.talentName = kit.talentName;
@@ -802,12 +804,15 @@ for (const unit of UNITS) {
 // 資料庫沒有帕姆王與無名開拓者的角色卡，補上本作可用的技能名稱。
 const specialKits = {
   trailblazer: {
-    skillName: '歡愉開拓者', ultName: '無名笑語', talentName: '終結技連播',
-    skill: '對敵方全體造成傷害，並使隊友獲得額外終結技。',
-    talent: '施放終結技後獲得充能，使最新目標成為人氣主播。',
+    element: 'lightning',
+    basicName: '此即應援', basicDesc: '對指定敵方單體造成雷屬性傷害。',
+    skillName: '風暴甚是喧囂', ultName: '放心飛，開拓永相隨！', talentName: '英雄一笑，生死難料',
+    skill: '對敵方全體造成雷屬性傷害，並獲得笑點。',
+    talent: '施放攻擊後恢復能量並獲得笑點；歡愉隊友獲得加成。',
     mods: { energy: 10, erudition: 1 }
   },
   pam: {
+    basicName: '帕姆衝撞', basicDesc: '對指定敵方單體造成物理傷害。',
     skillName: '列車長巡視', ultName: '帕姆王出擊', talentName: '開拓之力',
     skill: '對敵方全體造成傷害，並提升全隊攻擊力。',
     talent: '開拓銀軌成員越多，帕姆王的增益越高。',

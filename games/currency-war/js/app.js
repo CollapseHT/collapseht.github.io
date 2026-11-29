@@ -415,7 +415,7 @@ function openPoolGuide() {
         <div class="pc-traits">${traitChips(u)}</div>
         <div class="pc-stats">生命 ${u.stats.hp} · 攻擊 ${u.stats.atk} · 防禦 ${u.stats.def} · 速度 ${u.stats.spd}</div>
         <div class="pc-growth">${u.cwRaw ? `${u.cwRaw.estimated ? 'CW 估算成長' : 'CW 成長'}：生命 ${u.cwRaw.life.join('/')}% · 前後台 ${u.cwRaw.front.join('/')} · 速度 ${u.cwRaw.speed.join('/')}%` : '2/3★ 沿用一般星級倍率'}</div>
-        <div class="pc-skill"><b>終結技：${escapeHtml(u.ultName)}</b><br><b>${escapeHtml(u.skillName || '—')}</b> · <b>${escapeHtml(u.talentName || '—')}</b><br>${escapeHtml(u.skill)}</div>
+        <div class="pc-skill"><b>終結技：${escapeHtml(u.ultName)}</b><br><b>${escapeHtml(u.basicName || '—')}</b> · <b>${escapeHtml(u.skillName || '—')}</b> · <b>${escapeHtml(u.talentName || '—')}</b><br>${escapeHtml(u.skill)}</div>
       </div>`).join('');
   };
   $('#poolSearch').addEventListener('input', render);
@@ -1138,8 +1138,9 @@ function detailHtml() {
     </div>
     <div class="du-traits">${def.traits.map((t) => `<span>${TRAITS[t].icon} ${TRAITS[t].name}</span>`).join('')}</div>
     <div class="du-skill">站位賦能：${posText}</div>
-    <div class="du-skill">戰技 <b>${def.skillName || '—'}</b> · 天賦 <b>${def.talentName || '—'}</b></div>
-    <div class="du-skill">終結技 <b>${def.ultName}</b>：${def.skill}</div>
+    <div class="du-skill">普攻 <b>${def.basicName || '—'}</b> · 戰技 <b>${def.skillName || '—'}</b></div>
+    <div class="du-skill">終結技 <b>${def.ultName}</b> · 天賦 <b>${def.talentName || '—'}</b></div>
+    <div class="du-skill">終結技：${def.skill}</div>
     <div class="du-skill">天賦：${def.talent || '—'}</div>
     <div class="du-items">${itemRows}</div>
     <div class="du-skill" style="color:var(--muted-2);font-size:.62rem">賣出：按下方按鈕，或把角色拖到商店／垃圾桶。</div>
@@ -1676,7 +1677,7 @@ function buildTip(target) {
       <div style="margin-top:6px">生命 <b>${stats.maxHp}</b> · 攻擊 <b>${stats.atk}</b> · 防禦 <b>${stats.def}</b> · 速度 <b>${stats.spd}</b></div>
       <div style="margin-top:3px;color:var(--muted-2)">賦能：${posState}</div>
       ${itemText}
-      <div style="margin-top:4px;color:var(--muted-2)"><b>終：${def.ultName || '—'}</b> · <b>${def.skillName || '—'}</b> · <b>${def.talentName || '—'}</b></div>
+      <div style="margin-top:4px;color:var(--muted-2)"><b>普：${def.basicName || '—'}</b> · <b>戰：${def.skillName || '—'}</b> · <b>終：${def.ultName || '—'}</b> · <b>天賦：${def.talentName || '—'}</b></div>
       <div style="margin-top:4px;color:var(--muted-2)">${def.skill}</div>
       ${kind === 'shop' ? `<div style="margin-top:4px;color:var(--gold)">購買價格 ${def.cost} 💰</div>` : ''}`;
   }
