@@ -854,6 +854,24 @@ export const ITEMS = {
   }
 };
 
+// 星徽：裝備後使指定羈絆 +1，讓原版高階門檻（8/9/10）有機會達成。
+const USED_TRAIT_IDS = [...new Set(UNITS.flatMap((u) => u.traits))];
+export const EMBLEM_LIST = [];
+for (const id of USED_TRAIT_IDS) {
+  const trait = TRAITS[id];
+  if (!trait) continue;
+  const item = {
+    id: `emblem_${id}`,
+    name: `${trait.name}星徽`,
+    icon: trait.icon,
+    desc: `裝備後 ${trait.name} 羈絆 +1`,
+    bond: id,
+    mods: {}
+  };
+  ITEMS[item.id] = item;
+  EMBLEM_LIST.push(item);
+}
+
 // 牌位：A1 最低、A8 最高（對應崩鐵貨幣戰爭的職級感）
 // A0～A8，每個大段位再細分小段位（A1-1、A1-2…）。
 // step = 每個小段位需要的分數；min 由下面累加計算。
@@ -956,7 +974,7 @@ export function matchDeltas(entries, total) {
 }
 
 export const UNIT_MAP = Object.fromEntries(UNITS.map((u) => [u.id, u]));
-export const ITEM_LIST = Object.values(ITEMS);
+export const ITEM_LIST = Object.values(ITEMS).filter((item) => !item.bond);
 
 export function unitById(id) {
   return UNIT_MAP[id] || null;

@@ -1,7 +1,7 @@
 // 星穹貨幣戰爭・連線對弈 — 遊戲引擎
 // 純函式／純資料，不含任何網路或平台 API，Node 與 Cloudflare Workers 共用。
 import {
-  GAME, UNITS, UNIT_MAP, ITEMS, ITEM_LIST, POOL_SIZE, SHOP_ODDS,
+  GAME, UNITS, UNIT_MAP, ITEMS, ITEM_LIST, EMBLEM_LIST, POOL_SIZE, SHOP_ODDS,
   STAR_MULT, SELL_MULT, TRAITS, traitTier, shopOdds, xpToNext, sellValue
 } from './data.js';
 
@@ -323,7 +323,13 @@ export function activeTraits(player) {
   const counts = {};
   const seen = new Set();
   for (const u of player.board) {
-    if (!u || seen.has(u.unitId)) continue;
+    if (!u) continue;
+    // 星徽：不論角色本身有沒有該羈絆，裝備後都 +1
+    for (const itemId of u.items || []) {
+      const bond = ITEMS[itemId]?.bond;
+      if (bond) counts[bond] = (counts[bond] || 0) + 1;
+    }
+    if (seen.has(u.unitId)) continue;
     seen.add(u.unitId);
     const def = UNIT_MAP[u.unitId];
     if (!def) continue;
@@ -421,6 +427,10 @@ export function unequipItem(player, uid, itemIndex) {
 
 export function randomItem(rng) {
   return ITEM_LIST[Math.floor(rng() * ITEM_LIST.length)].id;
+}
+
+export function randomEmblem(rng = Math.random) {
+  return EMBLEM_LIST[Math.floor(rng() * EMBLEM_LIST.length)].id;
 }
 
 // ────────────────────────────── 擺位 ──────────────────────────────
@@ -1065,4 +1075,4 @@ export function shuffle(arr, rng = Math.random) {
   return a;
 }
 
-export { ITEM_LIST, TRAITS, UNITS };
+export { ITEM_LIST, EMBLEM_LIST, TRAITS, UNITS };
