@@ -45,7 +45,7 @@ export const SHOP_ODDS = {
 };
 
 // 每個費用角色的共用牌池數量
-export const POOL_SIZE = { 1: 22, 2: 18, 3: 15, 4: 12, 5: 8 };
+export const POOL_SIZE = { 1: 22, 2: 18, 3: 15, 4: 12, 5: 8, 7: 1 };
 
 // 升星倍率（星級 1→2→3）
 export const STAR_MULT = { hp: 1.8, atk: 1.8, def: 1.4 };
@@ -66,10 +66,11 @@ export const COST_COLOR = {
   2: '#6fdc8c',
   3: '#64b5ff',
   4: '#c08bff',
-  5: '#ffc14d'
+  5: '#ffc14d',
+  7: '#ff6b9d'
 };
 
-export const COST_NAME = { 1: '白', 2: '綠', 3: '藍', 4: '紫', 5: '金' };
+export const COST_NAME = { 1: '白', 2: '綠', 3: '藍', 4: '紫', 5: '金', 7: '神話' };
 
 export const TRAITS = {
   express: {
@@ -262,7 +263,7 @@ Object.assign(TRAITS, {
 delete TRAITS.elation;
 
 // 每個角色：cost 費用、traits 羈絆、element 屬性、pos 建議站位、stats 一星數值、ult 終結技型態
-export const UNITS = [
+const LEGACY_UNITS = [
   // ── 1 費 ─────────────────────────────────────────────
   {
     id: 'march7th', name: '三月七', title: '星穹列車・禦寒衛士', cost: 1,
@@ -531,9 +532,157 @@ const UNIT_TRAITS = {
   himeko: ['erudition', 'express'],
   sunday: ['harmony', 'penacony']
 };
-for (const unit of UNITS) {
+for (const unit of LEGACY_UNITS) {
   if (UNIT_TRAITS[unit.id]) unit.traits = UNIT_TRAITS[unit.id];
 }
+
+// ── S2 賽季角色池（60 名）────────────────────────────────────────────
+// 資料來源：使用者提供的「貨幣戰爭 S2 4.7」角色 / 陣營 / 流派清單。
+// 角色只保留 cost / 站位 / 羈絆與可玩數值；特殊角色不進一般商店。
+Object.assign(TRAITS, {
+  moon: { name: '幻月遊戲', icon: '🌙', color: '#c49bff', group: 'faction', thresholds: [2, 4], desc: ['全隊開場能量 +15、攻擊力 +8%', '全隊開場能量 +30、攻擊力 +16%'] },
+  garden: { name: '奇獸花園', icon: '🦄', color: '#7ef0c0', group: 'faction', thresholds: [2, 4], desc: ['全隊生命 +8%、攻擊力 +6%', '全隊生命 +16%、攻擊力 +12%'] },
+  fleet: { name: '仙舟艦隊', icon: '🚢', color: '#8fd8ff', group: 'faction', thresholds: [2, 4], desc: ['全隊防禦 +20%，開場護盾 5%', '全隊防禦 +40%，開場護盾 10%'] },
+  rail: { name: '開拓銀軌', icon: '🚂', color: '#ffd76a', group: 'faction', thresholds: [2, 4], desc: ['全隊生命 +8%、終結技傷害 +10%', '全隊生命 +16%、終結技傷害 +20%'] },
+  guild: { name: '千星商會', icon: '💰', color: '#ffc14d', group: 'faction', thresholds: [2, 4], desc: ['全隊攻擊力 +6%、暴擊傷害 +10%', '全隊攻擊力 +12%、暴擊傷害 +20%'] },
+  cloudfive: { name: '雲上五驍', icon: '⚡', color: '#c49bff', group: 'faction', thresholds: [2, 4], desc: ['神君每 3.5 秒攻擊 2 名敵人', '神君每 3.2 秒攻擊 3 名敵人，傷害提高'] },
+  hunter: { name: '星核獵手', icon: '🎯', color: '#ff7f9e', group: 'faction', thresholds: [2, 4], desc: ['全隊攻擊力 +10%', '全隊攻擊力 +20%'] },
+  hotel: { name: '黃金大飯店', icon: '🏨', color: '#ffd76a', group: 'faction', thresholds: [2, 3], desc: ['全隊生命 +10%、攻擊力 +5%', '全隊生命 +20%、攻擊力 +10%'] },
+  dream: { name: '夢境交織', icon: '💭', color: '#c49bff', group: 'faction', thresholds: [2, 4], desc: ['全隊暴擊率 +10%、暴擊傷害 +10%', '全隊暴擊率 +20%、暴擊傷害 +20%'] },
+  traveler: { name: '星間旅人', icon: '🌌', color: '#8fd8ff', group: 'faction', thresholds: [2, 4], desc: ['全隊生命 +6%、攻擊力 +6%', '全隊生命 +12%、攻擊力 +12%'] },
+  giant: { name: '小小巨人', icon: '🛡️', color: '#9ec7ff', group: 'faction', thresholds: [2, 3], desc: ['全隊開場護盾 8%、防禦 +10%', '全隊開場護盾 15%、防禦 +20%'] },
+  band: { name: '少女樂隊', icon: '🎸', color: '#ff9ed2', group: 'faction', thresholds: [1, 4], desc: ['樂隊 1 人：全隊攻擊力 +15%、攻速 +10%', '樂隊 4 人：全隊攻擊力 +25%、攻速 +15%'] },
+
+  combo: { name: '連擊', icon: '🌀', color: '#7fd7ff', group: 'path', thresholds: [2, 4], desc: ['全隊攻速 +10%，20% 機率追加 55% 傷害', '全隊攻速 +20%，35% 機率追加 70% 傷害'] },
+  followup: { name: '追擊', icon: '🎯', color: '#ffb45b', group: 'path', thresholds: [2, 4], desc: ['攻擊時 25% 機率追加 50% 傷害', '攻擊時 45% 機率追加 65% 傷害'] },
+  dot: { name: '持續傷害', icon: '🩸', color: '#ff7f9e', group: 'path', thresholds: [2, 4], desc: ['敵方每秒流失 1% 生命', '敵方每秒流失 2% 生命'] },
+  aoe: { name: '群攻', icon: '💥', color: '#ff8a5b', group: 'path', thresholds: [2, 4], desc: ['每第 5 次攻擊對全體造成 80% 攻擊傷害', '每第 5 次攻擊對全體造成 140% 攻擊傷害'] },
+  break: { name: '擊破', icon: '🛠️', color: '#ffb45b', group: 'path', thresholds: [2, 4], desc: ['無視 20% 防禦，對半血以下敵人 +15% 傷害', '無視 40% 防禦，對半血以下敵人 +30% 傷害'] },
+  elation: { name: '歡愉', icon: '🎭', color: '#ff9ed2', group: 'path', thresholds: [2, 4], desc: ['攻擊時 30% 機率追加 60% 傷害', '攻擊時 45% 機率追加 80% 傷害'] },
+  counter: { name: '反擊', icon: '🛡️', color: '#9ec7ff', group: 'path', thresholds: [2, 4], desc: ['全隊反擊 15% 傷害，開場護盾 5%', '全隊反擊 30% 傷害，開場護盾 8%'] },
+  summon: { name: '召喚', icon: '🐾', color: '#7ef0c0', group: 'path', thresholds: [2, 4], desc: ['全隊開場能量 +10、攻擊力 +5%', '全隊開場能量 +20、攻擊力 +10%'] },
+  energy: { name: '能量', icon: '🔋', color: '#ffd76a', group: 'path', thresholds: [2, 4], desc: ['全隊開場能量 +20', '全隊開場能量 +35'] },
+  heal: { name: '治療', icon: '🌿', color: '#7ef0a0', group: 'path', thresholds: [2, 4], desc: ['全隊每秒回復 1% 生命', '全隊每秒回復 2% 生命'] },
+  guard: { name: '守護', icon: '🛡️', color: '#9ec7ff', group: 'path', thresholds: [2, 3], desc: ['全隊開場護盾 10%', '全隊開場護盾 18%'] },
+
+  clara: { name: '機心巧匠', icon: '⚙️', color: '#ffd76a', group: 'exclusive', thresholds: [1], desc: ['克拉拉專屬：攻防提升，史瓦羅改裝'] },
+  dhil: { name: '雙龍吟', icon: '🐉', color: '#8fd8ff', group: 'exclusive', thresholds: [1], desc: ['丹恆‧飲月專屬：攻擊與生命提升，雙龍同在'] },
+  jademaster: { name: '黑市主理人', icon: '💎', color: '#c49bff', group: 'exclusive', thresholds: [1], desc: ['翡翠專屬：暴擊傷害提升，黑市商店'] },
+  firewalker: { name: '盜火行者', icon: '🔥', color: '#ff8a5b', group: 'exclusive', thresholds: [1], desc: ['白厄專屬：攻擊與攻速提升，火種'] },
+  rangerlord: { name: '巡海遊俠', icon: '🏴‍☠️', color: '#7ef0c0', group: 'exclusive', thresholds: [1], desc: ['不死途專屬：暴擊與暴傷提升，任命遊俠'] },
+  aha: { name: '幻樂之主', icon: '🎭', color: '#ff9ed2', group: 'exclusive', thresholds: [1], desc: ['星神‧阿哈專屬：攻擊與終結技傷害大幅提升'] }
+});
+
+const ROSTER = [
+  { id: 'welt', name: '瓦爾特', cost: 1, pos: 'flex', traits: ['rail', 'aoe'], emoji: '🕳️', element: 'imaginary' },
+  { id: 'topaz', name: '托帕', cost: 1, pos: 'flex', traits: ['guild', 'followup'], emoji: '🐷', element: 'fire' },
+  { id: 'jingyuan', name: '景元', cost: 1, pos: 'flex', traits: ['cloudfive', 'summon'], emoji: '⚡', element: 'lightning' },
+  { id: 'guinaifen', name: '桂乃芬', cost: 1, pos: 'flex', traits: ['fleet', 'dot'], emoji: '🧨', element: 'fire' },
+  { id: 'lingsha', name: '靈砂', cost: 1, pos: 'flex', traits: ['fleet', 'aoe', 'heal'], emoji: '🍃', element: 'fire' },
+  { id: 'changyeyue', name: '長夜月', cost: 1, pos: 'flex', traits: ['garden', 'dream', 'summon'], emoji: '🌙', element: 'ice' },
+  { id: 'sparkle', name: '火花', cost: 1, pos: 'flex', traits: ['moon', 'band', 'elation'], emoji: '🎪', element: 'quantum' },
+  { id: 'nakexia', name: '那刻夏', cost: 1, pos: 'front', traits: ['garden', 'combo'], emoji: '❄️', element: 'ice' },
+  { id: 'boothill', name: '波提歐', cost: 1, pos: 'front', traits: ['traveler', 'break'], emoji: '🤠', element: 'physical' },
+  { id: 'march7th', name: '三月七', cost: 1, pos: 'back', traits: ['rail', 'followup'], emoji: '🛡️', element: 'ice' },
+  { id: 'wangguiren', name: '忘歸人', cost: 1, pos: 'back', traits: ['traveler', 'break'], emoji: '🌫️', element: 'ice' },
+  { id: 'blackswan', name: '黑天鵝', cost: 1, pos: 'back', traits: ['dream', 'dot'], emoji: '🦢', element: 'wind' },
+  { id: 'cerydra', name: '刻律德菈', cost: 1, pos: 'back', traits: ['giant', 'combo'], emoji: '❄️', element: 'ice' },
+  { id: 'pearl', name: '真珠', cost: 1, pos: 'back', traits: ['moon', 'guild', 'guard'], emoji: '🦪', element: 'quantum' },
+
+  { id: 'sunday', name: '星期日', cost: 2, pos: 'flex', traits: ['moon', 'rail', 'combo'], emoji: '🕊️', element: 'imaginary' },
+  { id: 'wanche', name: '萬敵', cost: 2, pos: 'flex', traits: ['garden', 'hotel', 'counter'], emoji: '⚔️', element: 'physical' },
+  { id: 'heiseyin', name: '海瑟音', cost: 2, pos: 'flex', traits: ['garden', 'dot'], emoji: '🌊', element: 'ice' },
+  { id: 'feiying', name: '緋英', cost: 2, pos: 'flex', traits: ['moon', 'energy'], emoji: '🔥', element: 'fire' },
+  { id: 'robin_sun', name: '知更鳥‧晴歌', cost: 2, pos: 'flex', traits: ['guild', 'summon', 'energy'], emoji: '🎶', element: 'physical' },
+  { id: 'yunli', name: '雲璃', cost: 2, pos: 'flex', traits: ['fleet', 'counter'], emoji: '⚔️', element: 'physical' },
+  { id: 'hanabi', name: '花火', cost: 2, pos: 'front', traits: ['dream', 'giant', 'elation'], emoji: '🎆', element: 'quantum' },
+  { id: 'robin', name: '知更鳥', cost: 2, pos: 'front', traits: ['band', 'followup'], emoji: '🎵', element: 'physical' },
+  { id: 'firefly', name: '流螢', cost: 2, pos: 'front', traits: ['hunter', 'break'], emoji: '🦋', element: 'fire' },
+  { id: 'herta_big', name: '大黑塔', cost: 2, pos: 'front', traits: ['traveler', 'aoe'], emoji: '🧊', element: 'ice' },
+  { id: 'natasha', name: '娜塔莎', cost: 2, pos: 'back', traits: ['traveler', 'dot', 'heal'], emoji: '🩺', element: 'physical' },
+  { id: 'bailu', name: '白露', cost: 2, pos: 'back', traits: ['cloudfive', 'combo', 'heal'], emoji: '🐉', element: 'lightning' },
+
+  { id: 'luocha', name: '羅剎', cost: 3, pos: 'flex', traits: ['traveler', 'heal'], emoji: '⚰️', element: 'imaginary' },
+  { id: 'jingliu', name: '鏡流', cost: 3, pos: 'flex', traits: ['cloudfive', 'combo'], emoji: '🌙', element: 'ice' },
+  { id: 'dahlia', name: '大理花', cost: 3, pos: 'flex', traits: ['dream', 'break'], emoji: '🌺', element: 'quantum' },
+  { id: 'xiadie', name: '遐蝶', cost: 3, pos: 'flex', traits: ['hotel', 'summon'], emoji: '🦋', element: 'quantum' },
+  { id: 'trailblazer', name: '開拓者', cost: 3, pos: 'flex', traits: ['moon', 'rail', 'hunter', 'energy'], emoji: '🚂', element: 'physical' },
+  { id: 'jiaoqiu', name: '椒丘', cost: 3, pos: 'front', traits: ['fleet', 'dot'], emoji: '🍲', element: 'fire' },
+  { id: 'feixiao', name: '飛霄', cost: 3, pos: 'front', traits: ['fleet', 'followup'], emoji: '🦅', element: 'wind' },
+  { id: 'silverwolf999', name: '銀狼Lv999', cost: 3, pos: 'front', traits: ['moon', 'hunter', 'elation'], emoji: '🐺', element: 'quantum' },
+  { id: 'fuxuan', name: '符玄', cost: 3, pos: 'back', traits: ['giant', 'counter', 'guard'], emoji: '🔮', element: 'quantum' },
+  { id: 'rappa', name: '亂破', cost: 3, pos: 'back', traits: ['band', 'break'], emoji: '🥁', element: 'imaginary' },
+  { id: 'seifei', name: '賽飛兒', cost: 3, pos: 'back', traits: ['garden', 'aoe'], emoji: '🕊️', element: 'quantum' },
+  { id: 'yaoguang', name: '爻光', cost: 3, pos: 'back', traits: ['guild', 'elation'], emoji: '✨', element: 'imaginary' },
+
+  { id: 'blade', name: '刃', cost: 4, pos: 'flex', traits: ['cloudfive', 'counter'], emoji: '⚔️', element: 'wind' },
+  { id: 'aventurine', name: '砂金', cost: 4, pos: 'flex', traits: ['traveler', 'followup', 'guard'], emoji: '🎲', element: 'imaginary' },
+  { id: 'tibao', name: '緹寶', cost: 4, pos: 'flex', traits: ['giant', 'followup'], emoji: '🎁', element: 'quantum' },
+  { id: 'fengjin', name: '風堇', cost: 4, pos: 'flex', traits: ['garden', 'summon', 'heal'], emoji: '🌸', element: 'wind' },
+  { id: 'qianye', name: '千冶‧刃', cost: 4, pos: 'flex', traits: ['moon', 'hunter', 'aoe'], emoji: '🔥', element: 'fire' },
+  { id: 'serval', name: '希露瓦', cost: 4, pos: 'front', traits: ['band', 'dot'], emoji: '🎸', element: 'lightning' },
+  { id: 'acheron', name: '黃泉', cost: 4, pos: 'front', traits: ['dream', 'aoe'], emoji: '🌸', element: 'lightning' },
+  { id: 'xilian', name: '昔漣', cost: 4, pos: 'front', traits: ['hotel', 'summon'], emoji: '🪞', element: 'quantum' },
+  { id: 'himeko', name: '姬子', cost: 4, pos: 'front', traits: ['rail', 'energy'], emoji: '☕', element: 'fire' },
+  { id: 'aventurine_wave', name: '砂金‧戲浪', cost: 4, pos: 'front', traits: ['guild', 'elation'], emoji: '🌊', element: 'imaginary' },
+  { id: 'hanya', name: '寒鴉', cost: 4, pos: 'back', traits: ['fleet', 'combo'], emoji: '🖋️', element: 'physical' },
+  { id: 'huohuo', name: '藿藿', cost: 4, pos: 'back', traits: ['giant', 'energy', 'heal'], emoji: '🧧', element: 'wind' },
+
+  { id: 'clara', name: '克拉拉', cost: 5, pos: 'flex', traits: ['traveler', 'counter', 'clara'], emoji: '🤖', element: 'physical' },
+  { id: 'baiyao', name: '白厄', cost: 5, pos: 'flex', traits: ['hotel', 'firewalker'], emoji: '🔥', element: 'fire' },
+  { id: 'kafka', name: '卡芙卡', cost: 5, pos: 'front', traits: ['hunter', 'dot'], emoji: '🕷️', element: 'lightning' },
+  { id: 'danheng_il', name: '丹恆‧飲月', cost: 5, pos: 'front', traits: ['rail', 'cloudfive', 'dhil'], emoji: '🐉', element: 'imaginary' },
+  { id: 'xueyi', name: '雪衣', cost: 5, pos: 'front', traits: ['fleet', 'break'], emoji: '⚙️', element: 'quantum' },
+  { id: 'aglaea', name: '阿格萊雅', cost: 5, pos: 'front', traits: ['garden', 'combo'], emoji: '🧵', element: 'lightning' },
+  { id: 'jade', name: '翡翠', cost: 5, pos: 'back', traits: ['guild', 'aoe', 'jademaster'], emoji: '💎', element: 'quantum' },
+  { id: 'bushido', name: '不死途', cost: 5, pos: 'back', traits: ['moon', 'followup', 'rangerlord'], emoji: '🏴‍☠️', element: 'physical' },
+  { id: 'pam', name: '帕姆王', cost: 5, pos: 'back', traits: ['rail'], emoji: '🐾', element: 'physical', special: true },
+
+  { id: 'aha', name: '星神‧阿哈', cost: 7, pos: 'front', traits: ['elation', 'aha'], emoji: '🎭', element: 'quantum', special: true }
+];
+
+const COST_BASE = {
+  1: { hp: 620, atk: 56, def: 30, spd: 0.80 },
+  2: { hp: 710, atk: 70, def: 34, spd: 0.84 },
+  3: { hp: 820, atk: 86, def: 38, spd: 0.86 },
+  4: { hp: 940, atk: 106, def: 42, spd: 0.90 },
+  5: { hp: 1090, atk: 128, def: 48, spd: 0.90 },
+  7: { hp: 1500, atk: 180, def: 60, spd: 1.00 }
+};
+const POS_NAME = { front: '前台', back: '後台', flex: '前後皆可' };
+function rosterUnit(def, index) {
+  const base = COST_BASE[def.cost] || COST_BASE[1];
+  const tanky = def.traits.some((t) => ['heal', 'guard', 'counter', 'giant'].includes(t));
+  const dps = def.traits.some((t) => ['aoe', 'dot', 'elation', 'followup', 'combo'].includes(t));
+  const hp = Math.round(base.hp * (tanky ? 1.10 : dps ? 0.96 : 1) * (1 + ((index * 17) % 5 - 2) * 0.01));
+  const atk = Math.round(base.atk * (tanky ? 0.90 : dps ? 1.06 : 1) * (1 + ((index * 11) % 5 - 2) * 0.01));
+  const dfn = Math.round(base.def * (tanky ? 1.18 : 1));
+  const spd = Math.round(base.spd * 1000) / 1000;
+  const ult = def.traits.includes('heal') ? 'heal'
+    : def.traits.includes('guard') ? 'shield'
+      : def.traits.some((t) => ['aoe', 'dot', 'elation'].includes(t)) ? 'aoe'
+        : def.traits.includes('break') ? 'blast'
+          : def.traits.some((t) => ['followup', 'combo'].includes(t)) ? 'strike'
+            : def.traits.some((t) => ['energy', 'summon'].includes(t)) ? 'buff'
+              : 'blast';
+  const skill = ult === 'heal' ? '治療生命最低的隊友，並小幅治療全隊。'
+    : ult === 'shield' ? '為全隊附上護盾，吸收傷害。'
+      : ult === 'aoe' ? '對全體敵人造成傷害。'
+        : ult === 'blast' ? '對兩名敵人造成重擊。'
+          : ult === 'strike' ? '隨機對敵人造成三次重擊。'
+            : '提升全隊攻擊力，持續 6 秒。';
+  const faction = def.traits.map((t) => TRAITS[t]).find((t) => t?.group === 'faction');
+  const path = def.traits.map((t) => TRAITS[t]).find((t) => t?.group === 'path');
+  const title = [faction?.name, path?.name].filter(Boolean).join('・') || '特殊角色';
+  const ultName = `${path?.name || faction?.name || '星神'}・${def.name}`;
+  return {
+    id: def.id, name: def.name, title, cost: def.cost,
+    traits: def.traits.slice(), element: def.element, emoji: def.emoji, pos: def.pos,
+    stats: { hp, atk, def: dfn, spd }, ult, ultName, skill,
+    special: !!def.special, posName: POS_NAME[def.pos] || ''
+  };
+}
+export const UNITS = ROSTER.map(rosterUnit);
 
 export const ITEMS = {
   starblade: {
@@ -681,6 +830,8 @@ export function unitById(id) {
 export function traitTier(trait, count) {
   const t = TRAITS[trait];
   if (!t) return 0;
+  // 少女樂隊：只有剛好 1 人或 4 人觸發
+  if (trait === 'band') return count === 4 ? 2 : count === 1 ? 1 : 0;
   let tier = 0;
   for (const n of t.thresholds) if (count >= n) tier++;
   return tier;

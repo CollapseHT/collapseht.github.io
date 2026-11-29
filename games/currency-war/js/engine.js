@@ -85,7 +85,10 @@ function unitCountOnBoard(player) {
 // ────────────────────────────── 牌池與商店 ──────────────────────────────
 export function createPool() {
   const pool = {};
-  for (const u of UNITS) pool[u.id] = POOL_SIZE[u.cost];
+  for (const u of UNITS) {
+    if (u.special) continue;
+    pool[u.id] = POOL_SIZE[u.cost] || 0;
+  }
   return pool;
 }
 
@@ -108,7 +111,7 @@ function pickCost(odds, rng, pool, excluded = null) {
     if (roll < acc) { chosen = i + 1; break; }
   }
   if (!chosen) chosen = odds.findIndex((p) => p > 0) + 1;
-  const hasUnits = (cost) => UNITS.some((u) => u.cost === cost && pool[u.id] > 0 && !(excluded && excluded.has(u.id)));
+  const hasUnits = (cost) => UNITS.some((u) => !u.special && u.cost === cost && pool[u.id] > 0 && !(excluded && excluded.has(u.id)));
   if (hasUnits(chosen)) return chosen;
   // 該費用池子空了或只剩已三星角色 → 依剩餘數量加權挑一個還有貨的費用
   const available = [1, 2, 3, 4, 5].filter(hasUnits);
@@ -116,7 +119,7 @@ function pickCost(odds, rng, pool, excluded = null) {
   const weighted = [];
   for (const c of available) {
     const n = UNITS
-      .filter((u) => u.cost === c && !(excluded && excluded.has(u.id)))
+      .filter((u) => !u.special && u.cost === c && !(excluded && excluded.has(u.id)))
       .reduce((s, u) => s + pool[u.id], 0);
     for (let i = 0; i < n; i++) weighted.push(c);
   }
@@ -133,7 +136,7 @@ export function rollShop(player, pool, rng) {
   for (let i = 0; i < GAME.shopSize; i++) {
     const cost = pickCost(odds, rng, pool, completed);
     if (!cost) { shop.push(null); continue; }
-    const candidates = UNITS.filter((u) => u.cost === cost && pool[u.id] > 0 && !completed.has(u.id));
+    const candidates = UNITS.filter((u) => !u.special && u.cost === cost && pool[u.id] > 0 && !completed.has(u.id));
     if (!candidates.length) { shop.push(null); continue; }
     const u = pick(rng, candidates);
     pool[u.id] -= 1;
@@ -472,13 +475,14 @@ function makeFighters(player, side) {
       alive: true,
       buffAtk: 1,
       buffUntil: -1,
-      xianzhouTier: 0,
+      cloudfiveTier: 0,
       splash: 0,
       followChance: 0,
       followMult: 0.6,
       eruditionTier: 0,
       defIgnore: 0,
       lowHpBonus: 0,
+      counter: 0,
       poison: 0
     });
   });
@@ -487,72 +491,122 @@ function makeFighters(player, side) {
 
 function applyTraits(fighters, traits, enemyFighters) {
   const tier = (id) => traits.find((t) => t.id === id)?.tier || 0;
-  const tExpress = tier('express');
-  const tBelobog = tier('belobog');
-  const tXianzhou = tier('xianzhou');
+  const count = (id) => traits.find((t) => t.id === id)?.count || 0;
+  // 陣營
+  const tMoon = tier('moon');
+  const tGarden = tier('garden');
+  const tFleet = tier('fleet');
+  const tRail = tier('rail');
+  const tGuild = tier('guild');
+  const tCloudfive = tier('cloudfive');
   const tHunter = tier('hunter');
-  const tRanger = tier('ranger');
-  const tIpc = tier('ipc');
-  const tSpace = tier('space');
-  const tGenius = tier('genius');
-  const tPenacony = tier('penacony');
-  const tMasked = tier('masked');
-  const tHunt = tier('hunt');
+  const tHotel = tier('hotel');
+  const tDream = tier('dream');
+  const tTraveler = tier('traveler');
+  const tGiant = tier('giant');
+  const tBand = count('band');
+  // 流派
+  const tCombo = tier('combo');
+  const tFollowup = tier('followup');
+  const tAoe = tier('aoe');
   const tBreak = tier('break');
-  const tHarmony = tier('harmony');
-  const tAbundance = tier('abundance');
-  const tPreservation = tier('preservation');
-  const tNihility = tier('nihility');
-  const tDestruction = tier('destruction');
-  const tErudition = tier('erudition');
+  const tElation = tier('elation');
+  const tCounter = tier('counter');
+  const tSummon = tier('summon');
+  const tEnergy = tier('energy');
+  const tHeal = tier('heal');
+  const tGuard = tier('guard');
 
   for (const f of fighters) {
-    if (tExpress) {
-      const mul = tExpress >= 2 ? 1.25 : 1.12;
-      f.maxHp = Math.round(f.maxHp * mul);
-      f.hp = f.maxHp;
-      f.ultPower += tExpress >= 2 ? 0.2 : 0.1;
+    // 陣營
+    if (tMoon) {
+      f.startEnergy += tMoon >= 2 ? 30 : 15;
+      f.atk = Math.round(f.atk * (tMoon >= 2 ? 1.16 : 1.08));
     }
-    if (tBelobog) {
-      f.def = Math.round(f.def * (tBelobog >= 2 ? 1.5 : 1.25));
-      f.startShield += tBelobog >= 2 ? 0.15 : 0.08;
+    if (tGarden) {
+      f.maxHp = Math.round(f.maxHp * (tGarden >= 2 ? 1.16 : 1.08));
+      f.atk = Math.round(f.atk * (tGarden >= 2 ? 1.12 : 1.06));
     }
-    if (tHunt) {
-      f.crit += tHunt >= 2 ? 0.35 : 0.2;
-      f.critDmg += tHunt >= 2 ? 0.45 : 0.2;
+    if (tFleet) {
+      f.def = Math.round(f.def * (tFleet >= 2 ? 1.4 : 1.2));
+      f.startShield += tFleet >= 2 ? 0.1 : 0.05;
     }
-    if (tHunter) f.atk = Math.round(f.atk * (tHunter >= 2 ? 1.22 : 1.12));
-    if (tRanger) f.spd *= tRanger >= 2 ? 1.3 : 1.15;
-    if (tIpc) {
-      f.atk = Math.round(f.atk * (tIpc >= 2 ? 1.18 : 1.10));
-      f.critDmg += tIpc >= 2 ? 0.20 : 0.10;
+    if (tRail) {
+      f.maxHp = Math.round(f.maxHp * (tRail >= 2 ? 1.16 : 1.08));
+      f.ultPower += tRail >= 2 ? 0.2 : 0.1;
     }
-    if (tSpace) f.startEnergy += 30;
-    if (tGenius) f.ultPower += 0.25;
-    if (tPenacony) {
-      f.atk = Math.round(f.atk * 1.15);
-      f.startEnergy += 20;
+    if (tGuild) {
+      f.atk = Math.round(f.atk * (tGuild >= 2 ? 1.12 : 1.06));
+      f.critDmg += tGuild >= 2 ? 0.2 : 0.1;
     }
+    if (tHunter) f.atk = Math.round(f.atk * (tHunter >= 2 ? 1.2 : 1.1));
+    if (tHotel) {
+      f.maxHp = Math.round(f.maxHp * (tHotel >= 2 ? 1.2 : 1.1));
+      f.atk = Math.round(f.atk * (tHotel >= 2 ? 1.1 : 1.05));
+    }
+    if (tDream) {
+      f.crit += tDream >= 2 ? 0.2 : 0.1;
+      f.critDmg += tDream >= 2 ? 0.2 : 0.1;
+    }
+    if (tTraveler) {
+      f.maxHp = Math.round(f.maxHp * (tTraveler >= 2 ? 1.12 : 1.06));
+      f.atk = Math.round(f.atk * (tTraveler >= 2 ? 1.12 : 1.06));
+    }
+    if (tGiant) {
+      f.def = Math.round(f.def * (tGiant >= 2 ? 1.2 : 1.1));
+      f.startShield += tGiant >= 2 ? 0.15 : 0.08;
+    }
+    if (tBand === 1) { f.atk = Math.round(f.atk * 1.15); f.spd *= 1.1; }
+    else if (tBand === 4) { f.atk = Math.round(f.atk * 1.25); f.spd *= 1.15; }
+
+    // 流派
+    if (tCombo) {
+      f.spd *= tCombo >= 2 ? 1.2 : 1.1;
+      f.followChance = Math.max(f.followChance, tCombo >= 2 ? 0.35 : 0.2);
+      f.followMult = Math.max(f.followMult, tCombo >= 2 ? 0.7 : 0.55);
+    }
+    if (tFollowup) {
+      f.followChance = Math.max(f.followChance, tFollowup >= 2 ? 0.45 : 0.25);
+      f.followMult = Math.max(f.followMult, tFollowup >= 2 ? 0.65 : 0.5);
+    }
+    if (tAoe) f.eruditionTier = Math.max(f.eruditionTier, tAoe);
     if (tBreak) {
       f.defIgnore = Math.max(f.defIgnore, tBreak >= 2 ? 0.4 : 0.2);
       f.lowHpBonus = Math.max(f.lowHpBonus, tBreak >= 2 ? 0.3 : 0.15);
     }
-    if (tHarmony) f.atk = Math.round(f.atk * (tHarmony >= 2 ? 1.25 : 1.12));
-    if (tAbundance) f.regen += tAbundance >= 2 ? 0.03 : 0.015;
-    if (tPreservation) f.startShield += tPreservation >= 2 ? 0.18 : 0.10;
-    if (tDestruction) f.splash = Math.max(f.splash, tDestruction >= 2 ? 0.4 : 0.25);
-    if (tMasked) { f.followChance = 0.35; f.followMult = 0.7; }
-    if (tErudition) f.eruditionTier = tErudition;
-    if (tXianzhou) f.xianzhouTier = tXianzhou;
-    if (tNihility) f.poison = tNihility >= 2 ? 0.02 : 0.01;
+    if (tElation) {
+      f.followChance = Math.max(f.followChance, tElation >= 2 ? 0.45 : 0.3);
+      f.followMult = Math.max(f.followMult, tElation >= 2 ? 0.8 : 0.6);
+    }
+    if (tCounter) {
+      f.counter = Math.max(f.counter, tCounter >= 2 ? 0.3 : 0.15);
+      f.startShield += tCounter >= 2 ? 0.08 : 0.05;
+    }
+    if (tSummon) {
+      f.startEnergy += tSummon >= 2 ? 20 : 10;
+      f.atk = Math.round(f.atk * (tSummon >= 2 ? 1.1 : 1.05));
+    }
+    if (tEnergy) f.startEnergy += tEnergy >= 2 ? 35 : 20;
+    if (tHeal) f.regen += tHeal >= 2 ? 0.02 : 0.01;
+    if (tGuard) f.startShield += tGuard >= 2 ? 0.18 : 0.10;
+
+    // 專屬羈絆：只作用在持有該羈絆的角色
+    const own = new Set(UNIT_MAP[f.unitId]?.traits || []);
+    if (own.has('clara')) { f.atk = Math.round(f.atk * 1.1); f.def = Math.round(f.def * 1.2); }
+    if (own.has('dhil')) { f.atk = Math.round(f.atk * 1.2); f.maxHp = Math.round(f.maxHp * 1.1); }
+    if (own.has('jademaster')) f.critDmg += 0.3;
+    if (own.has('firewalker')) { f.atk = Math.round(f.atk * 1.2); f.spd *= 1.1; }
+    if (own.has('rangerlord')) { f.crit += 0.15; f.critDmg += 0.2; }
+    if (own.has('aha')) { f.atk = Math.round(f.atk * 1.3); f.ultPower += 0.3; }
+
+    f.hp = f.maxHp;
+    f.energy = Math.min(100, 20 + f.startEnergy);
     f.shield = Math.round(f.maxHp * f.startShield);
     f.spd = Math.round(f.spd * 1000) / 1000;
+    if (tCloudfive) f.cloudfiveTier = tCloudfive;
   }
-  // 虛無：削弱敵方防禦
-  if (tNihility) {
-    const mul = tNihility >= 2 ? 0.7 : 0.85;
-    for (const e of enemyFighters) e.def = Math.round(e.def * mul);
-  }
+  // 持續傷害：敵方防禦不變，DoT 由每秒結算處理
+  void enemyFighters;
 }
 
 function aliveOf(fighters, side) {
@@ -635,6 +689,11 @@ export function simulateCombat(playerA, playerB, seed = 1) {
       t: Math.round(t * 100) / 100, k: 'hit', a: attacker ? attacker.uid : null,
       b: target.uid, d: amount, c: crit, sh: absorbed, x: kind || 'atk'
     });
+    // 反擊：受到直接攻擊時反射一部分傷害
+    if (target.counter > 0 && attacker && attacker.alive && kind !== 'counter' && kind !== 'dot') {
+      const reflect = Math.max(1, Math.round(amount * target.counter));
+      damage(attacker, reflect, target, 'counter', 0);
+    }
     if (target.hp <= 0) {
       target.hp = 0;
       target.alive = false;
@@ -765,8 +824,8 @@ export function simulateCombat(playerA, playerB, seed = 1) {
         if (regen > 0) heal(f, regen, f);
       }
       // 虛無中毒（由擁有虛無羈絆的一方施加給敵方）
-      const poisonA = traitsA.find((x) => x.id === 'nihility')?.tier || 0;
-      const poisonB = traitsB.find((x) => x.id === 'nihility')?.tier || 0;
+      const poisonA = traitsA.find((x) => x.id === 'dot')?.tier || 0;
+      const poisonB = traitsB.find((x) => x.id === 'dot')?.tier || 0;
       const poisonTick = (team, tier) => {
         for (const f of team) {
           if (!f.alive) continue;
@@ -789,8 +848,8 @@ export function simulateCombat(playerA, playerB, seed = 1) {
 
     // 仙舟神君
     if (t >= nextXianzhou) {
-      const tierA = traitsA.find((x) => x.id === 'xianzhou')?.tier || 0;
-      const tierB = traitsB.find((x) => x.id === 'xianzhou')?.tier || 0;
+      const tierA = traitsA.find((x) => x.id === 'cloudfive')?.tier || 0;
+      const tierB = traitsB.find((x) => x.id === 'cloudfive')?.tier || 0;
       if (tierA) castXianzhou('A', tierA);
       if (tierB) castXianzhou('B', tierB);
       nextXianzhou += tierA >= 2 || tierB >= 2 ? 3.2 : 3.5;
@@ -885,11 +944,11 @@ export function simulateCombat(playerA, playerB, seed = 1) {
 // ────────────────────────────── PvE 獎勵關卡 ──────────────────────────────
 // 獎勵關卡刻意偏簡單：星級低、數量少、整體再降 10～20% 體質。
 const PVE_PLANS = {
-  1: [['sushang', 1], ['hook', 1]],
-  2: [['natasha', 1], ['danheng', 1]],
-  6: [['yanqing', 1], ['xueyi', 1], ['luocha', 1]],
-  10: [['silverwolf', 1], ['kafka', 1], ['clara', 1], ['huohuo', 1]],
-  14: [['jingliu', 1], ['luocha', 1], ['tingyun', 1], ['sushang', 1], ['clara', 1]],
+  1: [['march7th', 1]],
+  2: [['natasha', 1], ['bailu', 1]],
+  6: [['yunli', 1], ['lingsha', 1], ['jiaoqiu', 1]],
+  10: [['hanya', 1], ['feixiao', 1], ['serval', 1], ['huohuo', 1]],
+  14: [['jingliu', 1], ['luocha', 1], ['fengjin', 1], ['hanya', 1], ['yunli', 1]],
   18: [['jingliu', 2], ['acheron', 1], ['luocha', 1], ['robin', 1], ['firefly', 1], ['clara', 1]]
 };
 

@@ -1,6 +1,6 @@
 // 星穹貨幣戰爭・連線對弈 — 前端主程式
 import {
-  GAME, RANKS, UNITS, UNIT_MAP, ITEMS, TRAITS, ELEMENTS, COST_NAME, sellValue, placementDelta
+  GAME, RANKS, UNITS, UNIT_MAP, ITEMS, TRAITS, ELEMENTS, COST_NAME, COST_COLOR, sellValue, placementDelta
 } from './data.js';
 import { unitStats, activeTraits } from './engine.js';
 import {
@@ -159,6 +159,7 @@ function bindLobby() {
   $('#startBtnRoom').addEventListener('click', () => send({ t: 'start' }));
   $('#leaderboardBtn').addEventListener('click', openLeaderboard);
   $('#rankInfoBtn').addEventListener('click', openRankInfo);
+  $('#poolBtn').addEventListener('click', openPoolGuide);
   $('#loginBtn').addEventListener('click', () => openAuthModal('login'));
   $('#profileBtn').addEventListener('click', openProfile);
   $('#logoutBtn').addEventListener('click', logout);
@@ -362,6 +363,66 @@ function openRankInfo() {
     </ul>
     <div class="modal-actions"><button class="btn btn-gold" data-close type="button">關閉</button></div>
   `, { wide: true });
+}
+
+function openPoolGuide() {
+  const usedTraits = new Set(UNITS.flatMap((u) => u.traits));
+  const groupCount = (g) => [...usedTraits].filter((id) => TRAITS[id]?.group === g).length;
+  const posLabel = (pos) => pos === 'front' ? '前台' : pos === 'back' ? '後台' : '前後皆可';
+  const traitChips = (u) => u.traits.map((id) => {
+    const tr = TRAITS[id];
+    if (!tr) return '';
+    return `<span class="pc-trait ${tr.group}">${tr.icon} ${escapeHtml(tr.name)}</span>`;
+  }).join('');
+  openModal(`
+    <button class="close-x" data-close type="button">✕</button>
+    <h2>📖 角色圖鑑</h2>
+    <p>共 <b>${UNITS.length}</b> 名角色 · <b>${groupCount('faction')}</b> 個陣營 · <b>${groupCount('path')}</b> 個流派 · <b>${groupCount('exclusive')}</b> 個專屬羈絆。站位分前台、後台與前後皆可；前後皆可的角色不綁定站位。</p>
+    <div class="pool-controls">
+      <input id="poolSearch" placeholder="搜尋角色、陣營、流派…" autocomplete="off" />
+      <button class="pool-cost on" data-cost="all" type="button">全部</button>
+      <button class="pool-cost" data-cost="1" type="button">1 費</button>
+      <button class="pool-cost" data-cost="2" type="button">2 費</button>
+      <button class="pool-cost" data-cost="3" type="button">3 費</button>
+      <button class="pool-cost" data-cost="4" type="button">4 費</button>
+      <button class="pool-cost" data-cost="5" type="button">5 費</button>
+      <button class="pool-cost" data-cost="7" type="button">7 費</button>
+      <span class="pool-count" id="poolCount"></span>
+    </div>
+    <div id="poolGrid" class="pool-grid"></div>
+    <p class="hint" style="margin-top:10px">帕姆王與星神‧阿哈是特殊角色，不會出現在一般商店。</p>
+    <div class="modal-actions"><button class="btn btn-gold" data-close type="button">關閉</button></div>
+  `, { wide: true });
+  let cost = 'all';
+  const render = () => {
+    const q = ($('#poolSearch').value || '').trim().toLowerCase();
+    const rows = UNITS.filter((u) => {
+      if (cost !== 'all' && String(u.cost) !== cost) return false;
+      if (!q) return true;
+      const text = [u.name, u.ultName, u.skill, ...u.traits.map((id) => `${TRAITS[id]?.name || ''} ${id}`)].join(' ').toLowerCase();
+      return text.includes(q);
+    });
+    $('#poolCount').textContent = `${rows.length} / ${UNITS.length} 名`;
+    $('#poolGrid').innerHTML = rows.map((u) => `
+      <div class="pool-card">
+        <div class="pc-head">
+          <span class="pc-cost" style="--c:${COST_COLOR[u.cost] || '#ffc14d'}">${u.cost} 費</span>
+          <span class="pc-pos">${posLabel(u.pos)}</span>
+          ${u.special ? '<span class="pc-special">特殊</span>' : ''}
+        </div>
+        <div class="pc-name"><span>${u.emoji}</span>${escapeHtml(u.name)}</div>
+        <div class="pc-traits">${traitChips(u)}</div>
+        <div class="pc-stats">生命 ${u.stats.hp} · 攻擊 ${u.stats.atk} · 防禦 ${u.stats.def} · 速度 ${u.stats.spd}</div>
+        <div class="pc-skill"><b>${escapeHtml(u.ultName)}</b><br>${escapeHtml(u.skill)}</div>
+      </div>`).join('');
+  };
+  $('#poolSearch').addEventListener('input', render);
+  $$('.pool-cost').forEach((btn) => btn.addEventListener('click', () => {
+    cost = btn.dataset.cost;
+    $$('.pool-cost').forEach((x) => x.classList.toggle('on', x === btn));
+    render();
+  }));
+  render();
 }
 
 // ─────────────────────────────── 登入 / 註冊 / 個人檔案 ───────────────────────────────
@@ -982,7 +1043,7 @@ function unitCardHtml(unit, { onBoard = false, slot = null, interactive = true }
   const el = ELEMENTS[def.element].color;
   return `<span class="ucard cost-${def.cost}${selected ? ' selected' : ''}${hasItems ? ' has-items' : ''}" ${interactive ? 'draggable="true"' : ''} data-uid="${unit.uid}" data-tip="unit" data-unit="${unit.unitId}" data-star="${unit.star}">
     <span class="u-cost">${def.cost}</span>
-    <span class="u-pos ${stats.posActive ? 'on' : ''}">${def.pos === 'front' ? '前' : '後'}</span>
+    <span class="u-pos ${stats.posActive ? 'on' : ''}">${def.pos === 'front' ? '前' : def.pos === 'back' ? '後' : '任'}</span>
     <span class="u-avatar" style="--el:${el}"><span>${def.emoji}</span><span class="u-stars">${'★'.repeat(unit.star)}</span></span>
     <span class="u-name">${escapeHtml(def.name)}</span>
     <span class="u-items">${(unit.items || []).map((id) => `<i>${ITEMS[id]?.icon || '?'}</i>`).join('')}</span>
@@ -1012,7 +1073,7 @@ function traitListHtml(traits) {
     const pips = tiers.map((n) => `<i class="${t.count >= n ? 'on' : ''}"></i>`).join('');
     return `<div class="trait ${t.tier ? 'active' : 'inactive'} tier-${t.tier}" data-tip="trait" data-trait="${t.id}" data-count="${t.count}">
       <span class="t-icon">${t.icon}</span>
-      <span class="t-main"><span class="t-name">${t.name}<span class="t-group">${t.group === 'faction' ? '陣營' : '流派'}</span>${t.tier ? ` <b>T${t.tier}</b>` : ''}</span><span class="t-pips">${pips}</span></span>
+      <span class="t-main"><span class="t-name">${t.name}<span class="t-group">${t.group === 'faction' ? '陣營' : t.group === 'exclusive' ? '專屬' : '流派'}</span>${t.tier ? ` <b>T${t.tier}</b>` : ''}</span><span class="t-pips">${pips}</span></span>
       <span class="t-count">${t.count}/${t.next ?? 'MAX'}</span>
     </div>`;
   }).join('');
@@ -1042,11 +1103,13 @@ function detailHtml() {
   const { unit, zone, index } = found;
   const def = UNIT_MAP[unit.unitId];
   const stats = unitStats(unit, zone === 'board' ? { onBoard: true, slot: index } : {});
-  const posText = stats.posActive
-    ? `<span style="color:var(--green)">已啟動</span>（${def.pos === 'front' ? '前臺 +20% 攻擊' : '後臺 +20% 攻速'}）`
-    : (def.pos === 'front'
-      ? `<span style="color:var(--muted-2)">未啟動</span>（建議放前臺）`
-      : `<span style="color:var(--muted-2)">未啟動</span>（建議放後臺）`);
+  const posText = def.pos === 'flex'
+    ? '<span style="color:var(--muted-2)">前後皆可</span>（無站位加成）'
+    : stats.posActive
+      ? `<span style="color:var(--green)">已啟動</span>（${def.pos === 'front' ? '前臺 +20% 攻擊' : '後臺 +20% 攻速'}）`
+      : (def.pos === 'front'
+        ? `<span style="color:var(--muted-2)">未啟動</span>（建議放前臺）`
+        : `<span style="color:var(--muted-2)">未啟動</span>（建議放後臺）`);
   const itemRows = unit.items.length
     ? unit.items.map((id, i) => {
       const it = ITEMS[id];
@@ -1596,8 +1659,8 @@ function buildTip(target) {
       const active = found?.mine ? S.state?.you?.traits?.find((x) => x.id === t) : null;
       return `<span class="${active?.tier ? 'tip-active' : ''}">${trait.icon} ${trait.name}${active ? ` ${active.count}` : ''}</span>`;
     }).join('');
-    const posText = def.pos === 'front' ? '前臺（+20% 攻擊）' : '後臺（+20% 攻速）';
-    const posState = stats.posActive ? '<span class="tip-active">已啟動</span>' : '未啟動';
+    const posText = def.pos === 'front' ? '前臺（+20% 攻擊）' : def.pos === 'back' ? '後臺（+20% 攻速）' : '前後皆可（無加成）';
+    const posState = def.pos === 'flex' ? '<span style="color:var(--muted-2)">不適用</span>' : stats.posActive ? '<span class="tip-active">已啟動</span>' : '未啟動';
     const itemText = (unit.items || []).length
       ? `<div style="margin-top:5px">${unit.items.map((id) => `${ITEMS[id]?.icon || ''} ${ITEMS[id]?.name || ''}`).join(' · ')}</div>`
       : '';
@@ -1615,7 +1678,7 @@ function buildTip(target) {
     if (!trait) return '';
     const count = Number(target.dataset.count || 0);
     const lines = trait.thresholds.map((n, i) => `<div style="margin-top:3px;${count >= n ? 'color:var(--gold)' : 'color:var(--muted-2)'}">${n} 名：${trait.desc[i]}</div>`).join('');
-    return `<div class="tip-title">${trait.icon} ${trait.name} <span style="color:var(--gold)">${count}</span></div><div style="color:var(--muted-2);font-size:.7rem">${trait.group === 'faction' ? '陣營羈絆' : '流派羈絆'}</div>${lines}`;
+    return `<div class="tip-title">${trait.icon} ${trait.name} <span style="color:var(--gold)">${count}</span></div><div style="color:var(--muted-2);font-size:.7rem">${trait.group === 'faction' ? '陣營羈絆' : trait.group === 'exclusive' ? '專屬羈絆' : '流派羈絆'}</div>${lines}`;
   }
   if (kind === 'item') {
     const id = target.dataset.itemId || (target.dataset.item != null ? S.state?.you?.items?.[target.dataset.item] : null);
