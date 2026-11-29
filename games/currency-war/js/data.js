@@ -738,10 +738,7 @@ for (const unit of UNITS) {
 }
 // 用 CW 頁面的生命／前後台／速度成長曲線，套在角色原始 1★ 數值上。
 // 這樣 1★ 仍保留角色間的數值差異，2★／3★ 則改用 CW 的成長曲線。
-for (const unit of UNITS) {
-  const cw = CW_KITS[unit.id];
-  if (!cw?.raw) continue;
-  const raw = cw.raw;
+function applyCwGrowth(unit, raw) {
   const get = (arr, i) => Number(arr?.[Math.min(i, arr.length - 1)] ?? 0);
   const capLife = (v) => Math.min(120, Math.max(0, Number(v) || 0));
   const base = unit.stats;
@@ -769,6 +766,38 @@ for (const unit of UNITS) {
   }
   unit.cwStars = stars;
   unit.cwRaw = raw;
+}
+for (const unit of UNITS) {
+  const cw = CW_KITS[unit.id];
+  if (cw?.raw) applyCwGrowth(unit, cw.raw);
+}
+// 官方頁面施工中的角色：用同費用已抓到的 CW 曲線取平均，標記 estimated。
+const cwByCost = new Map();
+for (const unit of UNITS) {
+  if (!unit.cwRaw || unit.cwRaw.estimated) continue;
+  if (!cwByCost.has(unit.cost)) cwByCost.set(unit.cost, []);
+  cwByCost.get(unit.cost).push(unit.cwRaw);
+}
+const avgArr = (rows, key) => {
+  const len = Math.max(...rows.map((r) => (r[key] || []).length));
+  return Array.from({ length: len }, (_, i) => {
+    const vals = rows.map((r) => Number(r[key]?.[Math.min(i, (r[key] || []).length - 1)] || 0));
+    return Math.round((vals.reduce((a, b) => a + b, 0) / vals.length) * 10) / 10;
+  });
+};
+for (const unit of UNITS) {
+  if (unit.cwRaw) continue;
+  const rows = cwByCost.get(unit.cost) || cwByCost.get(1) || [];
+  if (!rows.length) continue;
+  applyCwGrowth(unit, {
+    estimated: true,
+    life: avgArr(rows, 'life'),
+    front: avgArr(rows, 'front'),
+    back: avgArr(rows, 'back'),
+    speed: avgArr(rows, 'speed'),
+    heal: avgArr(rows, 'heal'),
+    shield: avgArr(rows, 'shield')
+  });
 }
 // 資料庫沒有帕姆王與無名開拓者的角色卡，補上本作可用的技能名稱。
 const specialKits = {

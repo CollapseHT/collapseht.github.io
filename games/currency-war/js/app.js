@@ -414,7 +414,7 @@ function openPoolGuide() {
         <div class="pc-name"><span>${u.emoji}</span>${escapeHtml(u.name)}</div>
         <div class="pc-traits">${traitChips(u)}</div>
         <div class="pc-stats">生命 ${u.stats.hp} · 攻擊 ${u.stats.atk} · 防禦 ${u.stats.def} · 速度 ${u.stats.spd}</div>
-        <div class="pc-growth">${u.cwRaw ? `CW 成長：生命 ${u.cwRaw.life.join('/')}% · 前後台 ${u.cwRaw.front.join('/')} · 速度 ${u.cwRaw.speed.join('/')}%` : '2/3★ 沿用一般星級倍率'}</div>
+        <div class="pc-growth">${u.cwRaw ? `${u.cwRaw.estimated ? 'CW 估算成長' : 'CW 成長'}：生命 ${u.cwRaw.life.join('/')}% · 前後台 ${u.cwRaw.front.join('/')} · 速度 ${u.cwRaw.speed.join('/')}%` : '2/3★ 沿用一般星級倍率'}</div>
         <div class="pc-skill"><b>終結技：${escapeHtml(u.ultName)}</b><br><b>${escapeHtml(u.skillName || '—')}</b> · <b>${escapeHtml(u.talentName || '—')}</b><br>${escapeHtml(u.skill)}</div>
       </div>`).join('');
   };
