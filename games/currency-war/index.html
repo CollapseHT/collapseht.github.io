@@ -23,7 +23,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600;700&display=swap" />
-  <link rel="stylesheet" href="game.css?v=1.4.2" />
+  <link rel="stylesheet" href="game.css?v=1.5.0" />
   <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -72,7 +72,7 @@
         </div>
 
         <div id="rankCard" class="rank-card">
-          <span class="rank-badge" id="rankBadge">A1</span>
+          <span class="rank-badge" id="rankBadge">A0-1</span>
           <div class="rank-info" id="rankInfo">
             <b id="rankName">見習投資人</b>
             <span id="rankScore">0 分</span>
@@ -88,6 +88,7 @@
           <button id="loginBtn" class="btn btn-gold btn-sm" type="button">登入 / 註冊</button>
           <button id="profileBtn" class="btn btn-ghost btn-sm" type="button" hidden>個人檔案</button>
           <button id="logoutBtn" class="btn btn-ghost btn-sm" type="button" hidden>登出</button>
+          <button id="rankInfoBtn" class="btn btn-ghost btn-sm" type="button">牌位說明</button>
           <button id="leaderboardBtn" class="btn btn-ghost btn-sm" type="button">🏆 排行榜</button>
         </div>
 
@@ -161,7 +162,7 @@
           <div class="hud-player me">
             <div class="hud-avatar">🐾</div>
             <div class="hud-main">
-              <div class="hud-line"><b id="myName">你</b><span class="hud-rank" id="myRankBadge">A1</span><span class="hud-level" id="myLevel">Lv.3</span></div>
+              <div class="hud-line"><b id="myName">你</b><span class="hud-rank" id="myRankBadge">A0-1</span><span class="hud-level" id="myLevel">Lv.3</span></div>
               <div class="hpbar"><div class="hpbar-fill" id="myHpFill"></div><span id="myHpText">100 / 100</span></div>
               <div class="hud-res" id="myHudStatus"><span class="res" id="myStatus">準備中</span></div>
             </div>
@@ -192,7 +193,7 @@
           <span class="rs-item" id="resStreak">—</span>
           <span class="rs-item">上場 <b id="resBoard">0/3</b></span>
           <span class="rs-item" id="resAlive">存活 2/2</span>
-          <span class="rs-item rank" id="resRank">A1</span>
+          <span class="rs-item rank" id="resRank">A0-1</span>
         </div>
         <div class="roster" id="roster"></div>
         <div class="eliminated-banner" id="eliminatedBanner" hidden>你已被淘汰，等待其他玩家結束對局…</div>
@@ -290,6 +291,6 @@
   <div id="toastRoot" class="toast-root" aria-live="polite"></div>
   <div id="tip" class="tip" hidden></div>
 
-  <script type="module" src="js/app.js?v=1.4.2"></script>
+  <script type="module" src="js/app.js?v=1.5.0"></script>
 </body>
 </html>

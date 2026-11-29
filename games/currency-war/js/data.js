@@ -400,36 +400,67 @@ export const ITEMS = {
 };
 
 // 牌位：A1 最低、A8 最高（對應崩鐵貨幣戰爭的職級感）
+// A0～A8，每個大段位再細分小段位（A1-1、A1-2…）。
+// step = 每個小段位需要的分數；min 由下面累加計算。
 export const RANKS = [
-  { id: 'A1', name: '見習投資人', min: 0 },
-  { id: 'A2', name: '初級經紀人', min: 100 },
-  { id: 'A3', name: '資深分析師', min: 250 },
-  { id: 'A4', name: '基金經理', min: 450 },
-  { id: 'A5', name: '投資總監', min: 700 },
-  { id: 'A6', name: '合夥人', min: 1000 },
-  { id: 'A7', name: '財富造物主', min: 1400 },
-  { id: 'A8', name: '財富造物主・30', min: 1900 }
+  { id: 'A0', name: '黑鐵', subCount: 3, step: 40 },
+  { id: 'A1', name: '青銅', subCount: 3, step: 50 },
+  { id: 'A2', name: '翡翠鋼', subCount: 3, step: 60 },
+  { id: 'A3', name: '鈷藍銀', subCount: 5, step: 70 },
+  { id: 'A4', name: '冰鈦', subCount: 7, step: 80 },
+  { id: 'A5', name: '紫金', subCount: 9, step: 100 },
+  { id: 'A6', name: '投資大師', subCount: 9, step: 120 },
+  { id: 'A7', name: '資本君主', subCount: 9, step: 150 },
+  { id: 'A8', name: '財富造物主', subCount: 20, step: 200 }
 ];
+{
+  let min = 0;
+  for (const rank of RANKS) {
+    rank.min = min;
+    rank.max = min + rank.subCount * rank.step;
+    min = rank.max;
+  }
+}
 
 export function rankForScore(score) {
   const s = Math.max(0, Math.floor(Number(score) || 0));
   let idx = 0;
   for (let i = 0; i < RANKS.length; i++) if (s >= RANKS[i].min) idx = i;
-  const rank = RANKS[idx];
-  const next = RANKS[idx + 1] || null;
+  const major = RANKS[idx];
+  const sub = Math.min(major.subCount, Math.floor((s - major.min) / major.step) + 1);
+  const subMin = major.min + (sub - 1) * major.step;
+  const nextMajor = RANKS[idx + 1] || null;
+  let nextMin = null;
+  let nextId = null;
+  let nextName = null;
+  if (sub < major.subCount) {
+    nextMin = subMin + major.step;
+    nextId = `${major.id}-${sub + 1}`;
+    nextName = major.name;
+  } else if (nextMajor) {
+    nextMin = nextMajor.min;
+    nextId = `${nextMajor.id}-1`;
+    nextName = nextMajor.name;
+  }
   return {
-    id: rank.id,
-    name: rank.name,
+    id: `${major.id}-${sub}`,
+    major: major.id,
+    name: major.name,
+    sub,
+    subCount: major.subCount,
+    step: major.step,
     index: idx + 1,
     score: s,
-    min: rank.min,
-    nextMin: next ? next.min : null,
-    nextName: next ? next.name : null,
-    progress: next ? Math.min(1, (s - rank.min) / Math.max(1, next.min - rank.min)) : 1
+    min: major.min,
+    subMin,
+    nextMin,
+    nextId,
+    nextName,
+    progress: nextMin ? Math.min(1, Math.max(0, (s - subMin) / Math.max(1, nextMin - subMin))) : 1
   };
 }
 
-// 多人名次 → 分數變化。總人數 2~8。
+// 多人名次 → 基礎分數變化。總人數 2~8。
 export function placementDelta(placement, total) {
   const n = Math.max(2, total);
   if (n === 2) return placement === 1 ? 50 : -15;
@@ -437,6 +468,36 @@ export function placementDelta(placement, total) {
   if (placement <= Math.ceil(n / 2)) return 25;
   if (placement === n) return -30;
   return -15;
+}
+
+// 依「名次 + 與其他有牌位玩家的平均分差」動態調整增減分。
+// 分數低的人贏得多、輸得少；分數高的人贏得少、輸得多。
+// entries: [{ id, accountId, score, placement }]，total 是含遊客的總人數。
+export function matchDeltas(entries, total) {
+  const list = (entries || []).filter((e) => e && e.accountId);
+  const n = Math.max(2, Number(total) || list.length || 2);
+  return list.map((entry) => {
+    const score = Math.max(0, Number(entry.score) || 0);
+    const others = list.filter((x) => x.id !== entry.id);
+    const avg = others.length
+      ? others.reduce((sum, x) => sum + Math.max(0, Number(x.score) || 0), 0) / others.length
+      : score;
+    const gap = avg - score;
+    const base = placementDelta(entry.placement, n);
+    const factor = base > 0
+      ? 1 + Math.max(-0.6, Math.min(1, gap / 1000))
+      : 1 + Math.max(-0.6, Math.min(1, -gap / 1000));
+    let delta = Math.round(base * factor);
+    if (entry.placement === 1) delta = Math.max(5, delta);
+    if (entry.placement === n) delta = Math.min(-5, delta);
+    return {
+      ...entry,
+      delta,
+      gap: Math.round(gap),
+      avgOpponent: Math.round(avg),
+      factor: Math.round(factor * 100) / 100
+    };
+  });
 }
 
 export const UNIT_MAP = Object.fromEntries(UNITS.map((u) => [u.id, u]));

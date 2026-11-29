@@ -1,6 +1,6 @@
 // 星穹貨幣戰爭・連線對弈 — 前端主程式
 import {
-  GAME, UNITS, UNIT_MAP, ITEMS, TRAITS, ELEMENTS, COST_NAME, sellValue, placementDelta
+  GAME, RANKS, UNITS, UNIT_MAP, ITEMS, TRAITS, ELEMENTS, COST_NAME, sellValue, placementDelta
 } from './data.js';
 import { unitStats, activeTraits } from './engine.js';
 import {
@@ -58,12 +58,61 @@ async function init() {
   await loadAuth();
 
   if (room && room.length >= 4) {
-    if (!S.nickname) S.nickname = '開拓者';
-    joinRoom(room);
+    showView('lobby');
+    setConn('offline', '未連線');
+    showJoinGate(room);
   } else {
     showView('lobby');
     setConn('offline', '未連線');
   }
+}
+
+function showJoinGate(code) {
+  const suggested = S.user?.name || S.nickname || localStorage.getItem('cw_name') || '';
+  openModal(`
+    <button class="close-x" data-close type="button">✕</button>
+    <h2>加入私人房間</h2>
+    <p>房間 <b class="join-gate-code">${escapeHtml(code)}</b> 正在等你。先確認名字再進房。</p>
+    <div class="join-gate-form">
+      <label>你的名字<input id="joinNameInput" maxlength="12" value="${escapeHtml(suggested)}" ${S.user ? 'disabled' : ''} placeholder="開拓者" autocomplete="nickname" /></label>
+      ${S.user
+        ? `<p class="hint">已登入，使用帳號名稱「${escapeHtml(S.user.name)}」加入。</p>`
+        : '<p class="hint">名字留空會使用「開拓者」。遊客可以正常遊玩，但不會保存牌位與對戰紀錄。</p>'}
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="joinCancelBtn" type="button">取消</button>
+      <button class="btn btn-gold" id="joinEnterBtn" type="button">加入房間</button>
+    </div>
+  `, { sticky: true });
+  const cancel = () => {
+    closeModal();
+    S.roomCode = null;
+    syncUrl(null);
+    showView('lobby');
+    setConn('offline', '未連線');
+  };
+  const enter = () => {
+    let name;
+    if (S.user) {
+      name = S.user.name;
+    } else {
+      name = ($('#joinNameInput').value || '').trim().slice(0, 12) || '開拓者';
+    }
+    S.nickname = name;
+    const nicknameInput = $('#nicknameInput');
+    if (nicknameInput) nicknameInput.value = name;
+    if (name && name !== '開拓者') localStorage.setItem('cw_name', name);
+    else localStorage.removeItem('cw_name');
+    closeModal();
+    joinRoom(code);
+  };
+  $('#joinEnterBtn').addEventListener('click', enter);
+  $('#joinCancelBtn').addEventListener('click', cancel);
+  const closeX = document.querySelector('.modal .close-x');
+  if (closeX) closeX.addEventListener('click', cancel);
+  $('#joinNameInput')?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') enter();
+  });
 }
 
 function bindGlobal() {
@@ -109,6 +158,7 @@ function bindLobby() {
   $('#readyBtnRoom').addEventListener('click', () => send({ t: 'ready' }));
   $('#startBtnRoom').addEventListener('click', () => send({ t: 'start' }));
   $('#leaderboardBtn').addEventListener('click', openLeaderboard);
+  $('#rankInfoBtn').addEventListener('click', openRankInfo);
   $('#loginBtn').addEventListener('click', () => openAuthModal('login'));
   $('#profileBtn').addEventListener('click', openProfile);
   $('#logoutBtn').addEventListener('click', logout);
@@ -210,7 +260,7 @@ function renderAuth() {
     if (nameInput) nameInput.disabled = false;
     $('#rankProgress').style.width = '0%';
   }
-  const rankId = account ? (S.rank?.rank?.id || 'A1') : '遊客';
+  const rankId = account ? (S.rank?.rank?.id || 'A0-1') : '遊客';
   const strip = $('#resRank');
   if (strip) strip.textContent = rankId;
   const badge = $('#myRankBadge');
@@ -270,7 +320,7 @@ async function openLeaderboard() {
         <tbody>${rows.map((x) => `<tr>
           <td>${x.place}</td>
           <td>${escapeHtml(x.name || '匿名')}</td>
-          <td><b style="color:var(--gold)">${x.rank?.id || 'A1'}</b> ${escapeHtml(x.rank?.name || '')}</td>
+          <td><b style="color:var(--gold)">${x.rank?.id || 'A0-1'}</b> ${escapeHtml(x.rank?.name || '')}</td>
           <td>${x.score}</td>
           <td>${x.wins || 0} / ${x.losses || 0}</td>
         </tr>`).join('')}</tbody>
@@ -278,6 +328,40 @@ async function openLeaderboard() {
   } catch {
     $('#leaderboardBody').innerHTML = '<p class="muted">排行榜載入失敗，請稍後再試。</p>';
   }
+}
+
+function openRankInfo() {
+  const rows = RANKS.map((r, i) => {
+    const next = RANKS[i + 1];
+    return `<tr>
+      <td><b style="color:var(--gold)">${r.id}</b> ${escapeHtml(r.name)}</td>
+      <td>${r.id}-1 ～ ${r.id}-${r.subCount}<br><span class="muted">${r.subCount} 個小段</span></td>
+      <td>每小段 <b>${r.step}</b> 分</td>
+      <td>${r.min} ～ ${r.max - 1}</td>
+      <td>${next ? `${next.min} 分進 ${next.id}` : 'A8-20 最高'}</td>
+    </tr>`;
+  }).join('');
+  const mine = S.user && S.rank?.rank
+    ? `<p class="hint">你目前：<b style="color:var(--gold)">${S.rank.rank.id} ${escapeHtml(S.rank.rank.name)}</b> · ${S.rank.score} 分${S.rank.rank.nextMin ? ` · 下一階 ${S.rank.rank.nextMin} 分` : ' · 已達最高'}</p>`
+    : '<p class="hint">遊客模式不會計算牌位；登入後才會保存。</p>';
+  openModal(`
+    <button class="close-x" data-close type="button">✕</button>
+    <h2>🏅 牌位說明</h2>
+    ${mine}
+    <p>新帳號從 <b>A0-1 黑鐵</b> 開始。每個小段位需要固定分數，滿了進下一小段；跨大段位時從該大段位的起始分數開始。A8-20 從 <b>8490 分</b>開始，之後都是最高段。</p>
+    <table class="score-table" style="margin-top:10px">
+      <thead><tr><th>大段位</th><th>小段位</th><th>每小段</th><th>分數區間</th><th>晉級</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    <h3>積分怎麼算</h3>
+    <ul>
+      <li>依名次取得基礎分：2 人局第 1 名 <b>+50</b>、第 2 名 <b>-15</b>；3 人以上第 1 名 <b>+60</b>、前段 <b>+25</b>、後段 <b>-15</b>、最後 <b>-30</b>。</li>
+      <li>再依「對手平均分數 − 自己分數」動態調整，係數約 <b>0.4x～2x</b>：分數低的人贏得多、輸得少；分數高的人贏得少、輸得多。</li>
+      <li>例如同等牌位 2 人局勝 +50；若你比對手低 1000 分，勝利約 +100；若你比對手高 1000 分，勝利約 +20。</li>
+      <li>每次對局後牌位與最近對戰都會更新；遊客不保存。</li>
+    </ul>
+    <div class="modal-actions"><button class="btn btn-gold" data-close type="button">關閉</button></div>
+  `, { wide: true });
 }
 
 // ─────────────────────────────── 登入 / 註冊 / 個人檔案 ───────────────────────────────
@@ -401,7 +485,7 @@ async function openProfile() {
     <button class="close-x" data-close type="button">✕</button>
     <h2>👤 個人檔案</h2>
     <div class="profile-summary">
-      <span class="rank-badge">${r?.id || 'A1'}</span>
+      <span class="rank-badge">${r?.id || 'A0-1'}</span>
       <div>
         <b>${escapeHtml(S.user.name)}</b>
         <span>@${escapeHtml(S.user.username)} · ${r?.name || ''} · ${S.rank?.score || 0} 分</span>
@@ -730,6 +814,8 @@ function renderRoom() {
     const isMe = p.id === S.myId;
     const isHost = p.id === st.hostId;
     const stateText = p.ready ? '已準備' : '未準備';
+    const rankLabel = p.guest ? '遊客' : (p.rankId || 'A0-1');
+    const rankTitle = p.guest ? '遊客模式：不保存牌位' : (p.rankName || '牌位');
     return `<div class="room-player">
       <div class="rp-avatar">${isMe ? '🐾' : p.slot % 2 ? '🦊' : '🎧'}</div>
       <div>
@@ -738,6 +824,7 @@ function renderRoom() {
           ${isHost ? '房主 · ' : ''}${p.connected ? stateText : '連線中斷'}
         </div>
       </div>
+      <span class="rp-rank ${p.guest ? 'guest' : ''}" title="${escapeHtml(rankTitle)}">${escapeHtml(rankLabel)}</span>
     </div>`;
   });
   if (players.length < 2) {
@@ -766,7 +853,7 @@ function renderGame() {
   const opp = st.opp;
   const isPve = st.matchup?.type === 'pve';
   $('#myName').textContent = me.name;
-  $('#myRankBadge').textContent = S.user ? (S.rank?.rank?.id || 'A1') : '遊客';
+  $('#myRankBadge').textContent = S.user ? (S.rank?.rank?.id || 'A0-1') : '遊客';
   $('#myLevel').textContent = `Lv.${me.level}`;
   $('#oppName').textContent = isPve ? '🎁 獎勵關卡' : (opp?.name || '等待對手');
   $('#oppLevel').textContent = isPve ? 'PvE' : `Lv.${opp?.level ?? '-'}`;
@@ -787,7 +874,7 @@ function renderGame() {
   $('#resStreak').textContent = fmtStreak(me.streak);
   $('#resBoard').textContent = `${me.boardCount}/${me.level}`;
   $('#resAlive').textContent = `存活 ${st.aliveCount ?? st.players.length}/${st.players.length}`;
-  $('#resRank').textContent = S.user ? (S.rank?.rank?.id || 'A1') : '遊客';
+  $('#resRank').textContent = S.user ? (S.rank?.rank?.id || 'A0-1') : '遊客';
   $('#oppStreak').textContent = isPve ? '通過拿獎勵' : fmtStreak(opp?.streak ?? 0);
   $('#oppConn').textContent = isPve ? '獎勵關卡' : (opp ? (opp.connected ? '連線中' : '斷線') : '—');
   $('#roundLabel').textContent = st.phase === 'starting' ? '即將開始' : `第 ${Math.max(1, st.round)} 回合`;
@@ -1271,7 +1358,7 @@ function openHelp() {
       <li><b>準備階段：</b>一開始不倒數，可以慢慢買角色、排陣容。第一個人按下完成準備才開始 45 秒倒數；若有人取消準備，還有人準備就重新倒數 45 秒，沒人準備則取消倒數。全員準備會立即開打。</li>
       <li><b>獎勵關卡：</b>第 1、2、6、10、14、18 回合是 PvE 壞賬清算體，不會扣生命，還會給金幣／經驗／裝備，落後者有額外補助。</li>
       <li><b>戰鬥：</b>系統隨機配對，2 人以上就會有不同對手；單數時一人打獎勵關卡。生命歸零淘汰，最後存活者獲勝。</li>
-      <li><b>牌位：</b>登入後依名次獲得 A1～A8 分數，排行榜可看前 20 名，個人檔案可看最近對戰。</li>
+      <li><b>牌位：</b>登入後從 A0-1 黑鐵開始，依名次與對手牌位差距獲得 A0～A8 小段位分數；排行榜可看前 20 名，個人檔案可看最近對戰。</li>
       <li><b>帳號／遊客：</b>註冊需要站長在後台發的邀請碼；登入後牌位、排行榜與對戰紀錄會保存。只輸入名字的遊客可以正常遊玩，但結束後不保存任何紀錄。</li>
     </ul>
     <h3>經濟</h3>
@@ -1441,7 +1528,9 @@ function showGameoverFromState() {
     winner: st.finalWinner,
     placements,
     yourPlacement: placement,
-    rankDelta: placementDelta(placement, Math.max(2, total)),
+    rankDelta: Number.isFinite(Number(st.you?.rankDelta))
+      ? Number(st.you.rankDelta)
+      : placementDelta(placement, Math.max(2, total)),
     players: (st.players || []).map((p) => ({
       id: p.id, name: p.name, hp: p.hp,
       wins: p.wins ?? 0, losses: p.losses ?? 0, damageDealt: p.damageDealt ?? 0,

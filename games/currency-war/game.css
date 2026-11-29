@@ -248,6 +248,17 @@ input:-webkit-autofill:focus {
 }
 .room-player .rp-name { font-weight: 700; }
 .room-player .rp-state { font-size: 0.72rem; color: var(--muted); }
+.room-player > div:nth-child(2) { flex: 1; min-width: 0; }
+.rp-rank {
+  flex: none; margin-left: auto; padding: 3px 8px; border-radius: 999px;
+  background: rgba(255, 193, 77, 0.14); border: 1px solid rgba(255, 193, 77, 0.42);
+  color: var(--gold); font-size: 0.64rem; font-weight: 800; line-height: 1.2;
+  white-space: nowrap; letter-spacing: 0.02em;
+}
+.rp-rank.guest {
+  background: rgba(255, 255, 255, 0.04); border-color: var(--line);
+  color: var(--muted);
+}
 .room-player .rp-state.ok { color: var(--green); }
 .room-player .rp-state.host { color: var(--gold); }
 .room-foot { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; }
@@ -721,9 +732,11 @@ input:-webkit-autofill:focus {
   box-shadow: var(--shadow-sm);
 }
 .rank-badge {
-  width: 52px; height: 52px; flex: none; border-radius: 15px;
-  display: grid; place-items: center; font-weight: 700; font-size: 1.1rem;
-  color: #2a1700; letter-spacing: 0.02em;
+  min-width: 52px; width: auto; height: 52px; flex: none; padding: 0 8px;
+  border-radius: 15px; box-sizing: border-box;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-weight: 700; font-size: 1.02rem; line-height: 1; text-align: center;
+  font-variant-numeric: tabular-nums; color: #2a1700; letter-spacing: 0.02em;
   background: linear-gradient(135deg, #ffe9a8, var(--gold) 55%, var(--gold-2));
   border: 1px solid rgba(255, 236, 180, 0.9);
   box-shadow: 0 6px 18px rgba(255, 170, 40, 0.25);
@@ -743,9 +756,8 @@ input:-webkit-autofill:focus {
 .rank-card.guest .rank-progress { display: none; }
 .rank-card.guest .rank-guest { display: flex; }
 .rank-card.account .rank-guest { display: none; }
-.rank-card.account .rank-badge,
-.rank-card.account .rank-info,
-.rank-card.account .rank-progress { display: flex; }
+.rank-card.account .rank-badge { display: inline-flex; }
+.rank-card.account .rank-info { display: flex; }
 .rank-card.account .rank-progress { display: block; }
 
 /* 登入 / 註冊 */
@@ -761,8 +773,12 @@ input:-webkit-autofill:focus {
 .auth-form input { font-size: 0.9rem; }
 .auth-error { min-height: 1.1em; margin: 4px 0; font-size: 0.7rem; color: var(--red); }
 .auth-note { font-size: 0.66rem; color: var(--muted-2); line-height: 1.5; }
+.join-gate-code { color: var(--gold); letter-spacing: 0.12em; font-size: 1rem; }
+.join-gate-form { display: flex; flex-direction: column; gap: 6px; margin-top: 14px; }
+.join-gate-form label { display: flex; flex-direction: column; gap: 5px; font-size: 0.72rem; color: var(--muted); font-weight: 700; }
+.join-gate-form .hint { margin: 2px 0 0; }
 .profile-summary { display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 12px; background: rgba(255, 193, 77, 0.08); border: 1px solid rgba(255, 193, 77, 0.25); margin-bottom: 12px; }
-.profile-summary .rank-badge { width: 48px; height: 48px; font-size: 1rem; }
+.profile-summary .rank-badge { min-width: 48px; width: auto; height: 48px; padding: 0 7px; font-size: 0.92rem; }
 .profile-summary b { display: block; font-size: 0.9rem; }
 .profile-summary span { font-size: 0.7rem; color: var(--muted); }
 .hud-rank {

@@ -52,7 +52,10 @@ export function createPlayer(id, name) {
     board: new Array(GAME.boardSize).fill(null),
     items: [],
     eliminated: false,
-    uidSeq: 0
+    uidSeq: 0,
+    rankId: null,
+    rankName: null,
+    rankScore: 0
   };
 }
 
