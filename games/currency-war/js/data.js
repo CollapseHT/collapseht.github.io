@@ -165,6 +165,102 @@ export const TRAITS = {
   }
 };
 
+// 羈絆校正：分成「陣營」與「流派」，並把角色放回正確的陣營／命途。
+// 舊資料的角色羈絆有許多錯配（例如希兒被放進星核獵手、馭空被放進星穹列車），這裡統一覆蓋。
+Object.assign(TRAITS, {
+  express: {
+    name: '星穹列車', icon: '🚄', color: '#7fd7ff', group: 'faction',
+    thresholds: [2, 3],
+    desc: ['全隊生命 +12%，終結技傷害 +10%', '全隊生命 +25%，終結技傷害 +20%']
+  },
+  belobog: {
+    name: '貝洛伯格', icon: '❄️', color: '#8fd8ff', group: 'faction',
+    thresholds: [3, 5],
+    desc: ['全隊防禦 +25%，開場護盾 8%', '全隊防禦 +50%，開場護盾 15%']
+  },
+  xianzhou: {
+    name: '仙舟', icon: '⚡', color: '#c49bff', group: 'faction',
+    thresholds: [3, 5],
+    desc: ['神君每 3.5 秒攻擊 2 名敵人', '神君每 3.2 秒攻擊 3 名敵人，傷害提高']
+  },
+  hunter: {
+    name: '星核獵手', icon: '🎯', color: '#ff7f9e', group: 'faction',
+    thresholds: [2, 3],
+    desc: ['全隊攻擊力 +12%', '全隊攻擊力 +22%']
+  },
+  ranger: {
+    name: '巡海遊俠', icon: '🏴‍☠️', color: '#7ef0c0', group: 'faction',
+    thresholds: [2, 3],
+    desc: ['全隊攻擊速度 +15%', '全隊攻擊速度 +30%']
+  },
+  ipc: {
+    name: '星際和平公司', icon: '🏢', color: '#ffd76a', group: 'faction',
+    thresholds: [2, 3],
+    desc: ['全隊攻擊力 +10%，暴擊傷害 +10%', '全隊攻擊力 +18%，暴擊傷害 +20%']
+  },
+  space: {
+    name: '太空站', icon: '🛰️', color: '#7fdcff', group: 'faction',
+    thresholds: [2],
+    desc: ['全隊開場能量 +30']
+  },
+  genius: {
+    name: '天才俱樂部', icon: '🧠', color: '#c49bff', group: 'faction',
+    thresholds: [2],
+    desc: ['全隊終結技傷害 +25%']
+  },
+  penacony: {
+    name: '匹諾康尼', icon: '🎠', color: '#ff9ed2', group: 'faction',
+    thresholds: [2],
+    desc: ['全隊攻擊力 +15%，開場能量 +20']
+  },
+  masked: {
+    name: '假面愚者', icon: '🎭', color: '#ff9ed2', group: 'faction',
+    thresholds: [2],
+    desc: ['攻擊時 35% 機率追加一次 70% 傷害']
+  },
+  hunt: {
+    name: '巡獵', icon: '🏹', color: '#8fd8ff', group: 'path',
+    thresholds: [2, 4],
+    desc: ['全隊暴擊率 +20%，暴擊傷害 +20%', '全隊暴擊率 +35%，暴擊傷害 +45%']
+  },
+  break: {
+    name: '擊破', icon: '💥', color: '#ffb45b', group: 'path',
+    thresholds: [2, 3],
+    desc: ['無視 20% 防禦，對半血以下敵人 +15% 傷害', '無視 40% 防禦，對半血以下敵人 +30% 傷害']
+  },
+  harmony: {
+    name: '同諧', icon: '🎵', color: '#ffd76a', group: 'path',
+    thresholds: [2, 4],
+    desc: ['全隊攻擊力 +12%', '全隊攻擊力 +25%']
+  },
+  abundance: {
+    name: '豐饒', icon: '🌿', color: '#7ef0a0', group: 'path',
+    thresholds: [2, 3],
+    desc: ['全隊每秒回復 1.5% 生命', '全隊每秒回復 3% 生命']
+  },
+  preservation: {
+    name: '存護', icon: '🛡️', color: '#9ec7ff', group: 'path',
+    thresholds: [2, 3],
+    desc: ['開場獲得 10% 生命護盾', '開場獲得 18% 生命護盾']
+  },
+  nihility: {
+    name: '虛無', icon: '🌀', color: '#b18cff', group: 'path',
+    thresholds: [2, 4],
+    desc: ['敵方防禦 -15%，每秒流失 1% 生命', '敵方防禦 -30%，每秒流失 2% 生命']
+  },
+  destruction: {
+    name: '毀滅', icon: '🔥', color: '#ff8a5b', group: 'path',
+    thresholds: [2, 3],
+    desc: ['普攻濺射 25% 傷害', '普攻濺射 40% 傷害']
+  },
+  erudition: {
+    name: '智識', icon: '📚', color: '#8f8bff', group: 'path',
+    thresholds: [2, 4],
+    desc: ['每第 5 次攻擊對全體造成 90% 攻擊力傷害', '每第 5 次攻擊對全體造成 150% 攻擊力傷害']
+  }
+});
+delete TRAITS.elation;
+
 // 每個角色：cost 費用、traits 羈絆、element 屬性、pos 建議站位、stats 一星數值、ult 終結技型態
 export const UNITS = [
   // ── 1 費 ─────────────────────────────────────────────
@@ -361,8 +457,83 @@ export const UNITS = [
     traits: ['ranger', 'break'], element: 'imaginary', emoji: '🥁', pos: 'front',
     stats: { hp: 1200, atk: 130, def: 40, spd: 0.90 },
     ult: 'aoe', ultName: '忍法・亂破', skill: '忍法捲起風暴，對全體敵人造成擊破傷害。'
+  },
+
+  // ── 校正後補齊的陣營角色 ─────────────────────────────
+  {
+    id: 'gepard', name: '傑帕德', title: '銀鬃鐵衛・戍衛', cost: 3,
+    traits: ['preservation', 'belobog'], element: 'ice', emoji: '🛡️', pos: 'front',
+    stats: { hp: 900, atk: 72, def: 54, spd: 0.72 },
+    ult: 'shield', ultName: '不屈者的姿態', skill: '展開寒冰護盾，為全隊吸收傷害。'
+  },
+  {
+    id: 'herta', name: '黑塔', title: '天才俱樂部・主人', cost: 4,
+    traits: ['erudition', 'space'], element: 'ice', emoji: '🧊', pos: 'back',
+    stats: { hp: 860, atk: 112, def: 32, spd: 0.84 },
+    ult: 'aoe', ultName: '變成冰雕吧！', skill: '召喚冰錐，對全體敵人造成冰傷害。'
+  },
+  {
+    id: 'ratio', name: '真理醫生', title: '天才俱樂部・學者', cost: 4,
+    traits: ['hunt', 'genius'], element: 'imaginary', emoji: '🗿', pos: 'front',
+    stats: { hp: 900, atk: 122, def: 36, spd: 0.96 },
+    ult: 'blast', ultName: '智識的敵人', skill: '擲出石膏像，對兩名敵人造成虛數重擊。'
+  },
+  {
+    id: 'himeko', name: '姬子', title: '星穹列車・領航員', cost: 5,
+    traits: ['erudition', 'express'], element: 'fire', emoji: '☕', pos: 'back',
+    stats: { hp: 1040, atk: 136, def: 38, spd: 0.88 },
+    ult: 'aoe', ultName: '軌道轟擊', skill: '衛星炮火覆蓋全場，對全體敵人造成火傷害。'
+  },
+  {
+    id: 'sunday', name: '星期日', title: '匹諾康尼・秩序', cost: 5,
+    traits: ['harmony', 'penacony'], element: 'imaginary', emoji: '🕊️', pos: 'back',
+    stats: { hp: 1080, atk: 102, def: 42, spd: 0.90 },
+    ult: 'buff', ultName: '讚美太陽', skill: '展開秩序光環，大幅提升全隊攻擊力。'
   }
 ];
+
+// 角色 → 正確的「陣營／命途」羈絆（覆蓋舊資料中的錯配）。
+const UNIT_TRAITS = {
+  march7th: ['preservation', 'express'],
+  danheng: ['hunt', 'express'],
+  hook: ['destruction', 'belobog'],
+  natasha: ['abundance', 'belobog'],
+  pela: ['nihility', 'belobog'],
+  asta: ['harmony', 'space'],
+  tingyun: ['harmony', 'xianzhou'],
+  sushang: ['break', 'xianzhou'],
+  seele: ['hunt', 'belobog'],
+  guinaifen: ['nihility', 'xianzhou'],
+  qingque: ['erudition', 'xianzhou'],
+  sampo: ['nihility', 'masked'],
+  xueyi: ['break', 'xianzhou'],
+  yukong: ['harmony', 'xianzhou'],
+  yanqing: ['hunt', 'xianzhou'],
+  luocha: ['abundance', 'xianzhou'],
+  kafka: ['nihility', 'hunter'],
+  silverwolf: ['nihility', 'hunter'],
+  clara: ['destruction', 'belobog'],
+  huohuo: ['abundance', 'xianzhou'],
+  boothill: ['hunt', 'ranger'],
+  acheron: ['nihility', 'ranger'],
+  sparkle: ['harmony', 'masked'],
+  firefly: ['break', 'hunter'],
+  aventurine: ['preservation', 'ipc'],
+  jingliu: ['destruction', 'xianzhou'],
+  ruanmei: ['harmony', 'genius'],
+  jade: ['erudition', 'ipc'],
+  topaz: ['hunt', 'ipc'],
+  robin: ['harmony', 'penacony'],
+  rappa: ['erudition', 'ranger'],
+  gepard: ['preservation', 'belobog'],
+  herta: ['erudition', 'space'],
+  ratio: ['hunt', 'genius'],
+  himeko: ['erudition', 'express'],
+  sunday: ['harmony', 'penacony']
+};
+for (const unit of UNITS) {
+  if (UNIT_TRAITS[unit.id]) unit.traits = UNIT_TRAITS[unit.id];
+}
 
 export const ITEMS = {
   starblade: {

@@ -23,7 +23,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600;700&display=swap" />
-  <link rel="stylesheet" href="game.css?v=1.5.0" />
+  <link rel="stylesheet" href="game.css?v=1.6.0" />
   <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -221,8 +221,11 @@
           </div>
 
           <aside class="rail rail-right">
-            <div class="panel-title">裝備 <span class="panel-sub" id="itemCount">點擊後選角色</span></div>
-            <div id="itemBench" class="item-bench"></div>
+            <div class="item-panel">
+              <div class="panel-title">🎒 裝備 <span class="panel-sub" id="itemCount">點擊後選角色</span></div>
+              <div id="itemBench" class="item-bench"></div>
+              <div class="item-help">先點裝備，再點角色裝備</div>
+            </div>
             <div class="panel-title">角色詳情</div>
             <div id="detailPanel" class="detail-panel"><p class="muted">點擊角色查看數值、羈絆與裝備。</p></div>
             <div class="panel-title">戰報</div>
@@ -282,6 +285,7 @@
       <div class="result-title" id="resultTitle">勝利</div>
       <div class="result-sub" id="resultSub"></div>
       <div class="result-stats" id="resultStats"></div>
+      <div class="battle-damage" id="battleDamage"></div>
       <div class="result-wait" id="resultWait">等待下一回合…</div>
     </div>
     <div class="ult-banner" id="ultBanner" hidden><span id="ultName"></span></div>
@@ -291,6 +295,6 @@
   <div id="toastRoot" class="toast-root" aria-live="polite"></div>
   <div id="tip" class="tip" hidden></div>
 
-  <script type="module" src="js/app.js?v=1.5.0"></script>
+  <script type="module" src="js/app.js?v=1.6.0"></script>
 </body>
 </html>

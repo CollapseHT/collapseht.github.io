@@ -99,7 +99,7 @@ export function returnShop(player, pool) {
   }
 }
 
-function pickCost(odds, rng, pool) {
+function pickCost(odds, rng, pool, excluded = null) {
   const roll = rng() * 100;
   let acc = 0;
   let chosen = 0;
@@ -108,14 +108,16 @@ function pickCost(odds, rng, pool) {
     if (roll < acc) { chosen = i + 1; break; }
   }
   if (!chosen) chosen = odds.findIndex((p) => p > 0) + 1;
-  const hasUnits = (cost) => UNITS.some((u) => u.cost === cost && pool[u.id] > 0);
+  const hasUnits = (cost) => UNITS.some((u) => u.cost === cost && pool[u.id] > 0 && !(excluded && excluded.has(u.id)));
   if (hasUnits(chosen)) return chosen;
-  // 該費用池子空了 → 依剩餘數量加權挑一個還有貨的費用
+  // 該費用池子空了或只剩已三星角色 → 依剩餘數量加權挑一個還有貨的費用
   const available = [1, 2, 3, 4, 5].filter(hasUnits);
   if (!available.length) return 0;
   const weighted = [];
   for (const c of available) {
-    const n = UNITS.filter((u) => u.cost === c).reduce((s, u) => s + pool[u.id], 0);
+    const n = UNITS
+      .filter((u) => u.cost === c && !(excluded && excluded.has(u.id)))
+      .reduce((s, u) => s + pool[u.id], 0);
     for (let i = 0; i < n; i++) weighted.push(c);
   }
   return pick(rng, weighted);
@@ -123,12 +125,15 @@ function pickCost(odds, rng, pool) {
 
 export function rollShop(player, pool, rng) {
   returnShop(player, pool);
+  // 已經三星的角色不再出現在這名玩家的商店；剩餘牌也從共用池移除。
+  const completed = new Set(allUnits(player).filter((u) => u.star >= 3).map((u) => u.unitId));
+  for (const id of completed) pool[id] = 0;
   const odds = shopOdds(player.level);
   const shop = [];
   for (let i = 0; i < GAME.shopSize; i++) {
-    const cost = pickCost(odds, rng, pool);
+    const cost = pickCost(odds, rng, pool, completed);
     if (!cost) { shop.push(null); continue; }
-    const candidates = UNITS.filter((u) => u.cost === cost && pool[u.id] > 0);
+    const candidates = UNITS.filter((u) => u.cost === cost && pool[u.id] > 0 && !completed.has(u.id));
     if (!candidates.length) { shop.push(null); continue; }
     const u = pick(rng, candidates);
     pool[u.id] -= 1;
@@ -170,6 +175,9 @@ export function buyFromShop(player, pool, slot, rng = Math.random) {
   if (slot < 0 || slot >= player.shop.length) return { ok: false, error: '無效的商店欄位' };
   const unitId = player.shop[slot];
   if (!unitId) return { ok: false, error: '這個欄位已經空了' };
+  if (allUnits(player).some((u) => u.unitId === unitId && u.star >= 3)) {
+    return { ok: false, error: '這個角色已經三星，不會再出現在商店' };
+  }
   const def = UNIT_MAP[unitId];
   if (player.gold < def.cost) return { ok: false, error: '金幣不足' };
   const benchFull = player.bench.every(Boolean);
@@ -181,6 +189,10 @@ export function buyFromShop(player, pool, slot, rng = Math.random) {
     player.gold += def.cost;
     player.shop[slot] = unitId;
     return { ok: false, error: '板凳已滿' };
+  }
+  if (allUnits(player).some((u) => u.unitId === unitId && u.star >= 3)) {
+    pool[unitId] = 0;
+    for (let i = 0; i < player.shop.length; i++) if (player.shop[i] === unitId) player.shop[i] = null;
   }
   return { ok: true, unitId, cost: def.cost };
 }
@@ -320,6 +332,7 @@ export function activeTraits(player) {
       name: TRAITS[id].name,
       icon: TRAITS[id].icon,
       color: TRAITS[id].color,
+      group: TRAITS[id].group || 'path',
       thresholds: TRAITS[id].thresholds,
       count,
       tier: traitTier(id, count),
@@ -427,6 +440,7 @@ function makeFighters(player, side) {
     if (!u) return;
     const def = UNIT_MAP[u.unitId];
     const s = unitStats(u, { onBoard: true, slot: idx });
+    const scale = Math.max(0.1, Number(player.pveScale) || 1);
     list.push({
       uid: u.uid,
       unitId: u.unitId,
@@ -437,10 +451,10 @@ function makeFighters(player, side) {
       side,
       row: positionOf(idx),
       col: idx % GAME.boardCols,
-      maxHp: s.maxHp,
-      hp: s.maxHp,
-      atk: s.atk,
-      def: s.def,
+      maxHp: Math.max(1, Math.round(s.maxHp * scale)),
+      hp: Math.max(1, Math.round(s.maxHp * scale)),
+      atk: Math.max(1, Math.round(s.atk * scale)),
+      def: Math.max(0, Math.round(s.def * scale)),
       spd: s.spd,
       crit: s.crit,
       critDmg: s.critDmg,
@@ -478,13 +492,18 @@ function applyTraits(fighters, traits, enemyFighters) {
   const tXianzhou = tier('xianzhou');
   const tHunter = tier('hunter');
   const tRanger = tier('ranger');
+  const tIpc = tier('ipc');
+  const tSpace = tier('space');
+  const tGenius = tier('genius');
+  const tPenacony = tier('penacony');
+  const tMasked = tier('masked');
+  const tHunt = tier('hunt');
   const tBreak = tier('break');
   const tHarmony = tier('harmony');
   const tAbundance = tier('abundance');
   const tPreservation = tier('preservation');
   const tNihility = tier('nihility');
   const tDestruction = tier('destruction');
-  const tElation = tier('elation');
   const tErudition = tier('erudition');
 
   for (const f of fighters) {
@@ -498,11 +517,22 @@ function applyTraits(fighters, traits, enemyFighters) {
       f.def = Math.round(f.def * (tBelobog >= 2 ? 1.5 : 1.25));
       f.startShield += tBelobog >= 2 ? 0.15 : 0.08;
     }
-    if (tHunter) {
-      f.crit += tHunter >= 2 ? 0.35 : 0.2;
-      f.critDmg += tHunter >= 2 ? 0.45 : 0.2;
+    if (tHunt) {
+      f.crit += tHunt >= 2 ? 0.35 : 0.2;
+      f.critDmg += tHunt >= 2 ? 0.45 : 0.2;
     }
+    if (tHunter) f.atk = Math.round(f.atk * (tHunter >= 2 ? 1.22 : 1.12));
     if (tRanger) f.spd *= tRanger >= 2 ? 1.3 : 1.15;
+    if (tIpc) {
+      f.atk = Math.round(f.atk * (tIpc >= 2 ? 1.18 : 1.10));
+      f.critDmg += tIpc >= 2 ? 0.20 : 0.10;
+    }
+    if (tSpace) f.startEnergy += 30;
+    if (tGenius) f.ultPower += 0.25;
+    if (tPenacony) {
+      f.atk = Math.round(f.atk * 1.15);
+      f.startEnergy += 20;
+    }
     if (tBreak) {
       f.defIgnore = Math.max(f.defIgnore, tBreak >= 2 ? 0.4 : 0.2);
       f.lowHpBonus = Math.max(f.lowHpBonus, tBreak >= 2 ? 0.3 : 0.15);
@@ -511,7 +541,7 @@ function applyTraits(fighters, traits, enemyFighters) {
     if (tAbundance) f.regen += tAbundance >= 2 ? 0.03 : 0.015;
     if (tPreservation) f.startShield += tPreservation >= 2 ? 0.18 : 0.10;
     if (tDestruction) f.splash = Math.max(f.splash, tDestruction >= 2 ? 0.4 : 0.25);
-    if (tElation) { f.followChance = 0.3; f.followMult = 0.6; }
+    if (tMasked) { f.followChance = 0.35; f.followMult = 0.7; }
     if (tErudition) f.eruditionTier = tErudition;
     if (tXianzhou) f.xianzhouTier = tXianzhou;
     if (tNihility) f.poison = tNihility >= 2 ? 0.02 : 0.01;
@@ -853,13 +883,14 @@ export function simulateCombat(playerA, playerB, seed = 1) {
 }
 
 // ────────────────────────────── PvE 獎勵關卡 ──────────────────────────────
+// 獎勵關卡刻意偏簡單：星級低、數量少、整體再降 10～20% 體質。
 const PVE_PLANS = {
   1: [['sushang', 1], ['hook', 1]],
-  2: [['natasha', 1], ['danheng', 1], ['pela', 1]],
-  6: [['yanqing', 2], ['xueyi', 2], ['luocha', 1], ['guinaifen', 1]],
-  10: [['silverwolf', 2], ['kafka', 2], ['clara', 2], ['huohuo', 2], ['sampo', 1]],
-  14: [['yanqing', 2], ['jingliu', 2], ['luocha', 2], ['tingyun', 2], ['sushang', 2], ['clara', 2]],
-  18: [['jingliu', 2], ['acheron', 2], ['luocha', 2], ['robin', 2], ['firefly', 2], ['clara', 2], ['silverwolf', 3]]
+  2: [['natasha', 1], ['danheng', 1]],
+  6: [['yanqing', 1], ['xueyi', 1], ['luocha', 1]],
+  10: [['silverwolf', 1], ['kafka', 1], ['clara', 1], ['huohuo', 1]],
+  14: [['jingliu', 1], ['luocha', 1], ['tingyun', 1], ['sushang', 1], ['clara', 1]],
+  18: [['jingliu', 2], ['acheron', 1], ['luocha', 1], ['robin', 1], ['firefly', 1], ['clara', 1]]
 };
 
 export function pvePlanFor(round) {
@@ -874,6 +905,7 @@ export function buildPveWave(round) {
   const wave = createPlayer('pve', `壞賬清算體・Lv.${round}`);
   wave.id = 'pve';
   wave.level = 9;
+  wave.pveScale = round <= 2 ? 0.72 : round <= 10 ? 0.82 : 0.9;
   const front = [];
   const back = [];
   plan.forEach(([unitId, star], i) => {
@@ -903,12 +935,13 @@ export function pveView(round) {
 }
 
 export function pveReward(round, hp, won) {
-  const base = won ? 4 + Math.floor(round / 3) : 2;
-  const comeback = hp < 30 ? 3 : hp < 50 ? 2 : 0;
+  const base = won ? 6 + Math.floor(round / 2) : 4;
+  const comeback = hp < 30 ? 4 : hp < 50 ? 3 : 0;
   return {
     gold: base + comeback,
-    xp: won ? 2 : 1,
-    item: won ? 1 : 0,
+    xp: won ? 3 : 2,
+    // 低血量挑戰失敗也給裝備，避免落後者完全沒有翻盤手段
+    item: won || hp < 30 ? 1 : 0,
     comeback
   };
 }

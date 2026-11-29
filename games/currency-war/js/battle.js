@@ -12,6 +12,7 @@ export class Battle {
     this.titleEl = document.getElementById('resultTitle');
     this.subEl = document.getElementById('resultSub');
     this.statsEl = document.getElementById('resultStats');
+    this.damageEl = document.getElementById('battleDamage');
     this.waitEl = document.getElementById('resultWait');
     this.banner = document.getElementById('ultBanner');
     this.bannerText = document.getElementById('ultName');
@@ -23,8 +24,8 @@ export class Battle {
     this.oppHpEl = document.getElementById('battleOppHp');
     this.roundEl = document.getElementById('battleRound');
 
-    this.speed = 1.5;
-    this.speeds = [1, 1.5, 2, 3];
+    this.speed = 1;
+    this.speeds = [0.5, 1, 1.5, 2, 3];
     this.active = false;
     this._onDone = null;
     this.tokens = new Map();
@@ -51,7 +52,20 @@ export class Battle {
     this.ctx = ctx;
     this.mode = ctx.mode || 'pvp';
     this.msg = msg;
+    this.start = msg.start || {};
     this.events = msg.events || [];
+    this.ultDamage = new Map();
+    for (let i = 0; i < this.events.length; i++) {
+      const ev = this.events[i];
+      if (ev.k !== 'ult') continue;
+      let total = 0;
+      for (let j = i + 1; j < this.events.length; j++) {
+        const hit = this.events[j];
+        if (hit.t > ev.t + 0.001) break;
+        if (hit.k === 'hit' && hit.a === ev.a && hit.x === 'ult') total += hit.d || 0;
+      }
+      this.ultDamage.set(`${ev.t}:${ev.a}`, total);
+    }
     this.eventIndex = 0;
     this.elapsed = 0;
     this.lastEventT = this.events.length ? this.events[this.events.length - 1].t : 0;
@@ -67,6 +81,7 @@ export class Battle {
     this.oppHpEl.textContent = this.mode === 'pve' ? '🎁 獎勵關卡' : `❤️ ${ctx.oppHp ?? GAME.startHp}`;
     this.resultEl.hidden = true;
     this.banner.hidden = true;
+    if (this.damageEl) this.damageEl.innerHTML = '';
     this.overlay.hidden = false;
     this.overlay.setAttribute('aria-hidden', 'false');
     this.active = true;
@@ -201,7 +216,9 @@ export class Battle {
           setTimeout(() => token.classList.remove('casting'), 950);
         }
         const def = UNIT_MAP[unit.unitId];
-        this.showBanner(`${unit.name}・${def?.ultName || '終結技'}`);
+        const total = this.ultDamage.get(`${ev.t}:${ev.a}`) || 0;
+        this.showBanner(`${unit.name}・${def?.ultName || '終結技'}${total ? `　造成 ${total} 傷害` : ''}`);
+        if (total) setTimeout(() => this.floatText(ev.a, `終結技 ${total}`, 'skill'), 140);
         break;
       }
       case 'bolt': {
@@ -321,11 +338,63 @@ export class Battle {
       <div><b>${res.timeout ? '超時' : '擊破'}</b>判定</div>
     `;
     this.waitEl.textContent = this.mode === 'pve' ? '結算獎勵中…' : '等待其他玩家與下一回合…';
+    if (this.damageEl) this.damageEl.innerHTML = this.damageTableHtml();
     this.resultEl.hidden = false;
     if (!this.doneSent) {
       this.doneSent = true;
       try { this.ctx.onDone?.(); } catch { /* ignore */ }
     }
+  }
+
+  damageTableHtml() {
+    const start = this.start || {};
+    const rows = [];
+    const byUid = new Map();
+    for (const side of ['A', 'B']) {
+      for (const f of start[side] || []) {
+        const row = {
+          uid: f.uid, side, name: f.name || UNIT_MAP[f.unitId]?.name || '？',
+          emoji: f.emoji || UNIT_MAP[f.unitId]?.emoji || '❔',
+          total: 0, ult: 0, skill: 0
+        };
+        rows.push(row);
+        byUid.set(f.uid, row);
+      }
+    }
+    for (const ev of this.events) {
+      if (ev.k !== 'hit' || !ev.a) continue;
+      const row = byUid.get(ev.a);
+      if (!row) continue;
+      const dmg = ev.d || 0;
+      row.total += dmg;
+      if (ev.x === 'ult') row.ult += dmg;
+      else if (['splash', 'follow', 'erudition', 'bolt'].includes(ev.x)) row.skill += dmg;
+    }
+    if (!rows.length) return '';
+    const mySide = this.ctx?.mySide || 'A';
+    const order = mySide === 'A' ? ['A', 'B'] : ['B', 'A'];
+    rows.sort((a, b) => order.indexOf(a.side) - order.indexOf(b.side) || b.total - a.total);
+    const myTotal = rows.filter((r) => r.side === mySide).reduce((s, r) => s + r.total, 0);
+    const oppTotal = rows.filter((r) => r.side !== mySide).reduce((s, r) => s + r.total, 0);
+    const body = rows.map((r) => {
+      const mine = r.side === mySide;
+      return `<tr>
+        <td class="${mine ? 'side-me' : 'side-opp'}">${mine ? '我' : '敵'}</td>
+        <td>${r.emoji} ${escapeHtml(r.name)}</td>
+        <td class="${r.total ? '' : 'zero'}">${r.total}</td>
+        <td class="${r.ult ? 'skill-val' : 'zero'}">${r.ult}</td>
+        <td class="${r.skill ? 'skill-val' : 'zero'}">${r.skill}</td>
+      </tr>`;
+    }).join('');
+    return `<div class="dmg-total">
+        <span class="mine-total">我方總傷害 <b>${myTotal}</b></span>
+        <span class="opp-total">敵方總傷害 <b>${oppTotal}</b></span>
+      </div>
+      <table class="dmg-table">
+        <thead><tr><th>陣營</th><th>角色</th><th>總傷害</th><th>終結技</th><th>其他技能</th></tr></thead>
+        <tbody>${body}</tbody>
+      </table>
+      <div class="hint" style="margin-top:5px;color:var(--muted-2);font-size:0.62rem">其他技能＝濺射、追擊、智識全體攻擊、神君。</div>`;
   }
 
   hide() {
@@ -336,6 +405,7 @@ export class Battle {
     this.overlay.setAttribute('aria-hidden', 'true');
     this.resultEl.hidden = true;
     this.banner.hidden = true;
+    if (this.damageEl) this.damageEl.innerHTML = '';
     if (this.field) this.field.innerHTML = '';
     this.tokens.clear();
     this.units.clear();

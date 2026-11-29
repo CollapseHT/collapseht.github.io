@@ -761,8 +761,9 @@ function showRoundResultToast(msg) {
       addLog(`第 ${msg.round} 回合：獎勵關卡通過（+${msg.gold} 金）`, 'win');
     } else {
       const extra = msg.comeback ? `（落後補助 +${msg.comeback}）` : '';
-      toast(`獎勵關卡失敗，獲得 ${msg.gold} 金幣${extra}`, '');
-      addLog(`第 ${msg.round} 回合：獎勵關卡失敗（+${msg.gold} 金）`, 'loss');
+      const item = msg.item ? '、獲得裝備' : '';
+      toast(`獎勵關卡失敗，獲得 ${msg.gold} 金幣${item}${extra}`, '');
+      addLog(`第 ${msg.round} 回合：獎勵關卡失敗（+${msg.gold} 金${msg.item ? '、+裝備' : ''}）`, 'loss');
     }
     return;
   }
@@ -1011,7 +1012,7 @@ function traitListHtml(traits) {
     const pips = tiers.map((n) => `<i class="${t.count >= n ? 'on' : ''}"></i>`).join('');
     return `<div class="trait ${t.tier ? 'active' : 'inactive'} tier-${t.tier}" data-tip="trait" data-trait="${t.id}" data-count="${t.count}">
       <span class="t-icon">${t.icon}</span>
-      <span class="t-main"><span class="t-name">${t.name}${t.tier ? ` <b>T${t.tier}</b>` : ''}</span><span class="t-pips">${pips}</span></span>
+      <span class="t-main"><span class="t-name">${t.name}<span class="t-group">${t.group === 'faction' ? '陣營' : '流派'}</span>${t.tier ? ` <b>T${t.tier}</b>` : ''}</span><span class="t-pips">${pips}</span></span>
       <span class="t-count">${t.count}/${t.next ?? 'MAX'}</span>
     </div>`;
   }).join('');
@@ -1614,7 +1615,7 @@ function buildTip(target) {
     if (!trait) return '';
     const count = Number(target.dataset.count || 0);
     const lines = trait.thresholds.map((n, i) => `<div style="margin-top:3px;${count >= n ? 'color:var(--gold)' : 'color:var(--muted-2)'}">${n} 名：${trait.desc[i]}</div>`).join('');
-    return `<div class="tip-title">${trait.icon} ${trait.name} <span style="color:var(--gold)">${count}</span></div>${lines}`;
+    return `<div class="tip-title">${trait.icon} ${trait.name} <span style="color:var(--gold)">${count}</span></div><div style="color:var(--muted-2);font-size:.7rem">${trait.group === 'faction' ? '陣營羈絆' : '流派羈絆'}</div>${lines}`;
   }
   if (kind === 'item') {
     const id = target.dataset.itemId || (target.dataset.item != null ? S.state?.you?.items?.[target.dataset.item] : null);
