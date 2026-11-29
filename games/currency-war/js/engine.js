@@ -1,0 +1,852 @@
+// 星穹貨幣戰爭・連線對弈 — 遊戲引擎
+// 純函式／純資料，不含任何網路或平台 API，Node 與 Cloudflare Workers 共用。
+import {
+  GAME, UNITS, UNIT_MAP, ITEMS, ITEM_LIST, POOL_SIZE, SHOP_ODDS,
+  STAR_MULT, SELL_MULT, TRAITS, traitTier, shopOdds, xpToNext, sellValue
+} from './data.js';
+
+// ────────────────────────────── 隨機數 ──────────────────────────────
+export function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a |= 0;
+    a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function pick(rng, arr) {
+  return arr[Math.floor(rng() * arr.length)];
+}
+
+function randInt(rng, min, max) {
+  return min + Math.floor(rng() * (max - min + 1));
+}
+
+function jitter(rng, base, ratio = 0.06) {
+  return base * (1 - ratio + rng() * ratio * 2);
+}
+
+// ────────────────────────────── 玩家 ──────────────────────────────
+export function createPlayer(id, name) {
+  return {
+    id,
+    name,
+    token: null,
+    connected: false,
+    ready: false,
+    hp: GAME.startHp,
+    gold: GAME.startGold,
+    level: GAME.startLevel,
+    xp: 0,
+    streak: 0,
+    lastResult: null,
+    wins: 0,
+    losses: 0,
+    damageDealt: 0,
+    shop: new Array(GAME.shopSize).fill(null),
+    shopLocked: false,
+    bench: new Array(GAME.benchSize).fill(null),
+    board: new Array(GAME.boardSize).fill(null),
+    items: [],
+    eliminated: false,
+    uidSeq: 0
+  };
+}
+
+function nextUid(player) {
+  player.uidSeq += 1;
+  return `${player.id}-${player.uidSeq}`;
+}
+
+export function allUnits(player) {
+  return [...player.board, ...player.bench].filter(Boolean);
+}
+
+export function findUnit(player, uid) {
+  for (const zone of ['board', 'bench']) {
+    const arr = player[zone];
+    for (let i = 0; i < arr.length; i++) {
+      if (arr[i] && arr[i].uid === uid) return { zone, index: i, unit: arr[i] };
+    }
+  }
+  return null;
+}
+
+function unitCountOnBoard(player) {
+  return player.board.filter(Boolean).length;
+}
+
+// ────────────────────────────── 牌池與商店 ──────────────────────────────
+export function createPool() {
+  const pool = {};
+  for (const u of UNITS) pool[u.id] = POOL_SIZE[u.cost];
+  return pool;
+}
+
+export function returnShop(player, pool) {
+  for (let i = 0; i < player.shop.length; i++) {
+    const id = player.shop[i];
+    if (id) {
+      pool[id] = (pool[id] || 0) + 1;
+      player.shop[i] = null;
+    }
+  }
+}
+
+function pickCost(odds, rng, pool) {
+  const roll = rng() * 100;
+  let acc = 0;
+  let chosen = 0;
+  for (let i = 0; i < odds.length; i++) {
+    acc += odds[i];
+    if (roll < acc) { chosen = i + 1; break; }
+  }
+  if (!chosen) chosen = odds.findIndex((p) => p > 0) + 1;
+  const hasUnits = (cost) => UNITS.some((u) => u.cost === cost && pool[u.id] > 0);
+  if (hasUnits(chosen)) return chosen;
+  // 該費用池子空了 → 依剩餘數量加權挑一個還有貨的費用
+  const available = [1, 2, 3, 4, 5].filter(hasUnits);
+  if (!available.length) return 0;
+  const weighted = [];
+  for (const c of available) {
+    const n = UNITS.filter((u) => u.cost === c).reduce((s, u) => s + pool[u.id], 0);
+    for (let i = 0; i < n; i++) weighted.push(c);
+  }
+  return pick(rng, weighted);
+}
+
+export function rollShop(player, pool, rng) {
+  returnShop(player, pool);
+  const odds = shopOdds(player.level);
+  const shop = [];
+  for (let i = 0; i < GAME.shopSize; i++) {
+    const cost = pickCost(odds, rng, pool);
+    if (!cost) { shop.push(null); continue; }
+    const candidates = UNITS.filter((u) => u.cost === cost && pool[u.id] > 0);
+    if (!candidates.length) { shop.push(null); continue; }
+    const u = pick(rng, candidates);
+    pool[u.id] -= 1;
+    shop.push(u.id);
+  }
+  player.shop = shop;
+}
+
+export function canMergeWithNew(player, unitId, star = 1) {
+  if (star >= 3) return false;
+  const owned = allUnits(player).filter((u) => u.unitId === unitId && u.star === star);
+  return owned.length >= 2;
+}
+
+function addUnit(player, unitId, star = 1, items = []) {
+  const unit = { uid: nextUid(player), unitId, star, items: items.slice() };
+  let idx = player.bench.findIndex((x) => !x);
+  if (idx >= 0) {
+    player.bench[idx] = unit;
+    mergePass(player);
+    return true;
+  }
+  // 板凳滿了：只有在能直接合成時才允許
+  const same = allUnits(player).filter((u) => u.unitId === unitId && u.star === star);
+  if (same.length >= 2 && star < 3) {
+    const keep = same[0];
+    const other = same[1];
+    keep.items.push(...other.items, ...items);
+    if (keep.items.length > GAME.itemSlots * 2) keep.items = keep.items.slice(0, GAME.itemSlots * 2);
+    removeUnitByUid(player, other.uid);
+    keep.star += 1;
+    mergePass(player);
+    return true;
+  }
+  return false;
+}
+
+export function buyFromShop(player, pool, slot, rng = Math.random) {
+  if (slot < 0 || slot >= player.shop.length) return { ok: false, error: '無效的商店欄位' };
+  const unitId = player.shop[slot];
+  if (!unitId) return { ok: false, error: '這個欄位已經空了' };
+  const def = UNIT_MAP[unitId];
+  if (player.gold < def.cost) return { ok: false, error: '金幣不足' };
+  const benchFull = player.bench.every(Boolean);
+  if (benchFull && !canMergeWithNew(player, unitId, 1)) return { ok: false, error: '板凳已滿' };
+  player.gold -= def.cost;
+  player.shop[slot] = null;
+  const added = addUnit(player, unitId);
+  if (!added) {
+    player.gold += def.cost;
+    player.shop[slot] = unitId;
+    return { ok: false, error: '板凳已滿' };
+  }
+  return { ok: true, unitId, cost: def.cost };
+}
+
+function removeUnitByUid(player, uid) {
+  for (const zone of ['board', 'bench']) {
+    const arr = player[zone];
+    const i = arr.findIndex((u) => u && u.uid === uid);
+    if (i >= 0) { arr[i] = null; return true; }
+  }
+  return false;
+}
+
+export function sellUnit(player, pool, uid) {
+  const found = findUnit(player, uid);
+  if (!found) return { ok: false, error: '找不到這個角色' };
+  const { zone, index, unit } = found;
+  const value = sellValue(unit);
+  player[zone][index] = null;
+  player.gold += value;
+  player.items.push(...unit.items);
+  // 賣掉會把角色卡還回共用牌池（依星級返還張數）
+  const copies = SELL_MULT[unit.star];
+  pool[unit.unitId] = (pool[unit.unitId] || 0) + copies;
+  return { ok: true, value, unitId: unit.unitId };
+}
+
+// 三張相同 → 自動升星，可連鎖升到 3 星
+export function mergePass(player) {
+  let changed = true;
+  let guard = 0;
+  while (changed && guard++ < 20) {
+    changed = false;
+    const groups = new Map();
+    for (const zone of ['board', 'bench']) {
+      player[zone].forEach((u, i) => {
+        if (!u || u.star >= 3) return;
+        const key = `${u.unitId}|${u.star}`;
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push({ zone, index: i, unit: u });
+      });
+    }
+    for (const list of groups.values()) {
+      if (list.length >= 3) {
+        list.sort((a, b) => (a.zone === b.zone ? a.index - b.index : a.zone === 'board' ? -1 : 1));
+        const keep = list[0];
+        const consumed = list.slice(1, 3);
+        for (const c of consumed) {
+          player.items.push(...c.unit.items);
+          player[c.zone][c.index] = null;
+        }
+        keep.unit.star += 1;
+        changed = true;
+        break;
+      }
+    }
+  }
+  // 裝備欄上限為 2（升星繼承裝備時可能超量，多的回物品欄）
+  for (const u of allUnits(player)) {
+    while (u.items.length > GAME.itemSlots) player.items.push(u.items.pop());
+  }
+}
+
+// ────────────────────────────── 經濟 / 等級 ──────────────────────────────
+export function xpNeeded(player) {
+  return xpToNext(player.level);
+}
+
+export function addXp(player, amount) {
+  if (player.level >= GAME.maxLevel) { player.xp = 0; return; }
+  player.xp += amount;
+  let guard = 0;
+  while (player.level < GAME.maxLevel && guard++ < 10) {
+    const need = xpToNext(player.level);
+    if (!need || player.xp < need) break;
+    player.xp -= need;
+    player.level += 1;
+  }
+  if (player.level >= GAME.maxLevel) player.xp = 0;
+}
+
+export function buyXp(player) {
+  if (player.level >= GAME.maxLevel) return { ok: false, error: '已達最高等級' };
+  if (player.gold < GAME.xpBuyCost) return { ok: false, error: '金幣不足' };
+  player.gold -= GAME.xpBuyCost;
+  addXp(player, GAME.xpBuyAmount);
+  return { ok: true };
+}
+
+export function reroll(player, pool, rng) {
+  if (player.gold < GAME.rerollCost) return { ok: false, error: '金幣不足' };
+  player.gold -= GAME.rerollCost;
+  rollShop(player, pool, rng);
+  return { ok: true };
+}
+
+export function toggleLock(player) {
+  player.shopLocked = !player.shopLocked;
+  return player.shopLocked;
+}
+
+export function streakBonus(streak) {
+  const n = Math.abs(streak);
+  if (n >= 6) return 3;
+  if (n >= 4) return 2;
+  if (n >= 2) return 1;
+  return 0;
+}
+
+export function incomeFor(player) {
+  const interest = Math.min(GAME.interestCap, Math.floor(player.gold / 10));
+  return 5 + interest + streakBonus(player.streak);
+}
+
+export function roundDamage(round, survivors, finalStretch = false) {
+  const base = 2 + Math.floor(round / 2);
+  const units = (survivors || []).reduce((s, u) => s + 1 + ((u.star || 1) - 1) * 0.5, 0);
+  let dmg = Math.ceil(base + units);
+  if (finalStretch) dmg = Math.ceil(dmg * 1.5);
+  return dmg;
+}
+
+// ────────────────────────────── 羈絆 ──────────────────────────────
+export function activeTraits(player) {
+  const counts = {};
+  const seen = new Set();
+  for (const u of player.board) {
+    if (!u || seen.has(u.unitId)) continue;
+    seen.add(u.unitId);
+    const def = UNIT_MAP[u.unitId];
+    if (!def) continue;
+    for (const t of def.traits) counts[t] = (counts[t] || 0) + 1;
+  }
+  return Object.entries(counts)
+    .map(([id, count]) => ({
+      id,
+      name: TRAITS[id].name,
+      icon: TRAITS[id].icon,
+      color: TRAITS[id].color,
+      thresholds: TRAITS[id].thresholds,
+      count,
+      tier: traitTier(id, count),
+      next: TRAITS[id].thresholds.find((n) => count < n) || null
+    }))
+    .sort((a, b) => b.tier - a.tier || b.count - a.count || a.id.localeCompare(b.id));
+}
+
+// ────────────────────────────── 角色數值 ──────────────────────────────
+export function positionOf(slot) {
+  return Math.floor(slot / GAME.boardCols); // 0 = 前台，1 = 後台
+}
+
+export function unitStats(unit, opts = {}) {
+  const def = UNIT_MAP[unit.unitId];
+  if (!def) return { maxHp: 1, atk: 1, def: 1, spd: 1, crit: 0, critDmg: 0.5, lifesteal: 0, startShield: 0, startEnergy: 0, regen: 0, ultPower: 0, posActive: false };
+  const hpMul = Math.pow(STAR_MULT.hp, unit.star - 1);
+  const atkMul = Math.pow(STAR_MULT.atk, unit.star - 1);
+  const defMul = Math.pow(STAR_MULT.def, unit.star - 1);
+  const out = {
+    maxHp: Math.round(def.stats.hp * hpMul),
+    atk: Math.round(def.stats.atk * atkMul),
+    def: Math.round(def.stats.def * defMul),
+    spd: def.stats.spd,
+    crit: 0.05,
+    critDmg: 0.5,
+    lifesteal: 0,
+    startShield: 0,
+    startEnergy: 0,
+    regen: 0,
+    ultPower: 0,
+    posActive: false
+  };
+  for (const itemId of unit.items || []) {
+    const item = ITEMS[itemId];
+    if (!item) continue;
+    const m = item.mods;
+    if (m.atkPct) out.atk = Math.round(out.atk * (1 + m.atkPct));
+    if (m.hpPct) out.maxHp = Math.round(out.maxHp * (1 + m.hpPct));
+    if (m.spdPct) out.spd *= 1 + m.spdPct;
+    if (m.crit) out.crit += m.crit;
+    if (m.lifesteal) out.lifesteal += m.lifesteal;
+    if (m.startShield) out.startShield += m.startShield;
+    if (m.startEnergy) out.startEnergy += m.startEnergy;
+    if (m.regen) out.regen += m.regen;
+    if (m.ultPower) out.ultPower += m.ultPower;
+  }
+  if (opts.onBoard && typeof opts.slot === 'number') {
+    const row = positionOf(opts.slot);
+    if (def.pos === 'front' && row === 0) { out.atk = Math.round(out.atk * 1.2); out.posActive = true; }
+    if (def.pos === 'back' && row === 1) { out.spd *= 1.2; out.posActive = true; }
+  }
+  out.spd = Math.round(out.spd * 1000) / 1000;
+  return out;
+}
+
+// ────────────────────────────── 裝備 ──────────────────────────────
+export function equipItem(player, itemIndex, uid) {
+  if (itemIndex < 0 || itemIndex >= player.items.length) return { ok: false, error: '找不到裝備' };
+  const found = findUnit(player, uid);
+  if (!found) return { ok: false, error: '找不到角色' };
+  if (found.unit.items.length >= GAME.itemSlots) return { ok: false, error: '裝備欄已滿' };
+  const itemId = player.items.splice(itemIndex, 1)[0];
+  found.unit.items.push(itemId);
+  return { ok: true, itemId };
+}
+
+export function unequipItem(player, uid, itemIndex) {
+  const found = findUnit(player, uid);
+  if (!found) return { ok: false, error: '找不到角色' };
+  if (itemIndex < 0 || itemIndex >= found.unit.items.length) return { ok: false, error: '找不到裝備' };
+  const itemId = found.unit.items.splice(itemIndex, 1)[0];
+  player.items.push(itemId);
+  return { ok: true, itemId };
+}
+
+export function randomItem(rng) {
+  return ITEM_LIST[Math.floor(rng() * ITEM_LIST.length)].id;
+}
+
+// ────────────────────────────── 擺位 ──────────────────────────────
+export function moveUnit(player, uid, to) {
+  const found = findUnit(player, uid);
+  if (!found) return { ok: false, error: '找不到角色' };
+  const { zone, index, unit } = found;
+  if (!to || !['board', 'bench'].includes(to.zone)) return { ok: false, error: '無效的位置' };
+  const arr = player[to.zone];
+  if (to.index < 0 || to.index >= arr.length) return { ok: false, error: '無效的位置' };
+  if (zone === to.zone && index === to.index) return { ok: true };
+  const occupant = arr[to.index];
+  // 移到棋盤：不能超過等級上限
+  if (to.zone === 'board' && zone === 'bench' && !occupant) {
+    if (unitCountOnBoard(player) >= player.level) return { ok: false, error: `上場上限為 ${player.level} 名` };
+  }
+  // 交換
+  arr[to.index] = unit;
+  player[zone][index] = occupant || null;
+  return { ok: true };
+}
+
+// ────────────────────────────── 戰鬥 ──────────────────────────────
+function makeFighters(player, side) {
+  const list = [];
+  player.board.forEach((u, idx) => {
+    if (!u) return;
+    const def = UNIT_MAP[u.unitId];
+    const s = unitStats(u, { onBoard: true, slot: idx });
+    list.push({
+      uid: u.uid,
+      unitId: u.unitId,
+      name: def.name,
+      emoji: def.emoji,
+      element: def.element,
+      star: u.star,
+      side,
+      row: positionOf(idx),
+      col: idx % GAME.boardCols,
+      maxHp: s.maxHp,
+      hp: s.maxHp,
+      atk: s.atk,
+      def: s.def,
+      spd: s.spd,
+      crit: s.crit,
+      critDmg: s.critDmg,
+      lifesteal: s.lifesteal,
+      startShield: s.startShield,
+      startEnergy: s.startEnergy,
+      regen: s.regen,
+      ultPower: s.ultPower,
+      posActive: s.posActive,
+      items: (u.items || []).slice(),
+      energy: Math.min(100, 20 + s.startEnergy),
+      shield: 0,
+      atkTimer: 0.55,
+      atkCount: 0,
+      alive: true,
+      buffAtk: 1,
+      buffUntil: -1,
+      xianzhouTier: 0,
+      splash: 0,
+      followChance: 0,
+      followMult: 0.6,
+      eruditionTier: 0,
+      defIgnore: 0,
+      lowHpBonus: 0,
+      poison: 0
+    });
+  });
+  return list;
+}
+
+function applyTraits(fighters, traits, enemyFighters) {
+  const tier = (id) => traits.find((t) => t.id === id)?.tier || 0;
+  const tExpress = tier('express');
+  const tBelobog = tier('belobog');
+  const tXianzhou = tier('xianzhou');
+  const tHunter = tier('hunter');
+  const tRanger = tier('ranger');
+  const tBreak = tier('break');
+  const tHarmony = tier('harmony');
+  const tAbundance = tier('abundance');
+  const tPreservation = tier('preservation');
+  const tNihility = tier('nihility');
+  const tDestruction = tier('destruction');
+  const tElation = tier('elation');
+  const tErudition = tier('erudition');
+
+  for (const f of fighters) {
+    if (tExpress) {
+      const mul = tExpress >= 2 ? 1.25 : 1.12;
+      f.maxHp = Math.round(f.maxHp * mul);
+      f.hp = f.maxHp;
+      f.ultPower += tExpress >= 2 ? 0.2 : 0.1;
+    }
+    if (tBelobog) {
+      f.def = Math.round(f.def * (tBelobog >= 2 ? 1.5 : 1.25));
+      f.startShield += tBelobog >= 2 ? 0.15 : 0.08;
+    }
+    if (tHunter) {
+      f.crit += tHunter >= 2 ? 0.35 : 0.2;
+      f.critDmg += tHunter >= 2 ? 0.45 : 0.2;
+    }
+    if (tRanger) f.spd *= tRanger >= 2 ? 1.3 : 1.15;
+    if (tBreak) {
+      f.defIgnore = Math.max(f.defIgnore, tBreak >= 2 ? 0.4 : 0.2);
+      f.lowHpBonus = Math.max(f.lowHpBonus, tBreak >= 2 ? 0.3 : 0.15);
+    }
+    if (tHarmony) f.atk = Math.round(f.atk * (tHarmony >= 2 ? 1.25 : 1.12));
+    if (tAbundance) f.regen += tAbundance >= 2 ? 0.03 : 0.015;
+    if (tPreservation) f.startShield += tPreservation >= 2 ? 0.18 : 0.10;
+    if (tDestruction) f.splash = Math.max(f.splash, tDestruction >= 2 ? 0.4 : 0.25);
+    if (tElation) { f.followChance = 0.3; f.followMult = 0.6; }
+    if (tErudition) f.eruditionTier = tErudition;
+    if (tXianzhou) f.xianzhouTier = tXianzhou;
+    if (tNihility) f.poison = tNihility >= 2 ? 0.02 : 0.01;
+    f.shield = Math.round(f.maxHp * f.startShield);
+    f.spd = Math.round(f.spd * 1000) / 1000;
+  }
+  // 虛無：削弱敵方防禦
+  if (tNihility) {
+    const mul = tNihility >= 2 ? 0.7 : 0.85;
+    for (const e of enemyFighters) e.def = Math.round(e.def * mul);
+  }
+}
+
+function aliveOf(fighters, side) {
+  return fighters.filter((f) => f.side === side && f.alive);
+}
+
+function pickTarget(enemyAlive, rng) {
+  const front = enemyAlive.filter((f) => f.row === 0);
+  const poolArr = front.length ? front : enemyAlive;
+  return poolArr[Math.floor(rng() * poolArr.length)];
+}
+
+export function simulateCombat(playerA, playerB, seed = 1) {
+  const rng = mulberry32(seed);
+  const A = makeFighters(playerA, 'A');
+  const B = makeFighters(playerB, 'B');
+  const traitsA = activeTraits(playerA);
+  const traitsB = activeTraits(playerB);
+  applyTraits(A, traitsA, B);
+  applyTraits(B, traitsB, A);
+
+  const events = [];
+  const startSnapshot = {
+    A: A.map((f) => ({
+      uid: f.uid, unitId: f.unitId, name: f.name, emoji: f.emoji, element: f.element,
+      star: f.star, row: f.row, col: f.col, maxHp: f.maxHp, atk: f.atk, def: f.def,
+      spd: f.spd, crit: f.crit, items: f.items, posActive: f.posActive
+    })),
+    B: B.map((f) => ({
+      uid: f.uid, unitId: f.unitId, name: f.name, emoji: f.emoji, element: f.element,
+      star: f.star, row: f.row, col: f.col, maxHp: f.maxHp, atk: f.atk, def: f.def,
+      spd: f.spd, crit: f.crit, items: f.items, posActive: f.posActive
+    }))
+  };
+
+  const all = [...A, ...B];
+  const byUid = new Map(all.map((f) => [f.uid, f]));
+  let t = 0;
+  const DT = 0.05;
+  const MAX_T = GAME.combatMaxMs / 1000;
+  let nextRegen = 1;
+  let nextXianzhou = 3.5;
+  let ended = false;
+  let winner = 'draw';
+
+  const push = (ev) => events.push(ev);
+
+  function aliveEnemies(side) {
+    return all.filter((f) => f.side !== side && f.alive);
+  }
+
+  function computeDamage(attacker, target, mult, opts = {}) {
+    const ignore = opts.ignoreDef ? 1 : attacker.defIgnore;
+    const defense = Math.max(0, target.def * (1 - ignore));
+    let raw = attacker.atk * (attacker.buffUntil > t ? attacker.buffAtk : 1) * mult;
+    if (opts.pure) raw = attacker.atk * mult;
+    if (!opts.pure && target.hp / target.maxHp < 0.5) raw *= 1 + attacker.lowHpBonus;
+    const reduction = defense / (defense + 120);
+    let dmg = raw * (1 - reduction);
+    const crit = !opts.noCrit && rng() < attacker.crit;
+    if (crit) dmg *= 1 + attacker.critDmg;
+    dmg *= 0.94 + rng() * 0.12;
+    return { dmg: Math.max(1, Math.round(dmg)), crit: crit ? 1 : 0 };
+  }
+
+  function damage(target, amount, attacker, kind, crit = 0) {
+    if (!target.alive) return 0;
+    let remaining = amount;
+    let absorbed = 0;
+    if (target.shield > 0) {
+      absorbed = Math.min(target.shield, remaining);
+      target.shield -= absorbed;
+      remaining -= absorbed;
+    }
+    if (remaining > 0) {
+      target.hp -= remaining;
+      target.energy = Math.min(100, target.energy + 5);
+    }
+    push({
+      t: Math.round(t * 100) / 100, k: 'hit', a: attacker ? attacker.uid : null,
+      b: target.uid, d: amount, c: crit, sh: absorbed, x: kind || 'atk'
+    });
+    if (target.hp <= 0) {
+      target.hp = 0;
+      target.alive = false;
+      push({ t: Math.round(t * 100) / 100, k: 'die', a: target.uid });
+    }
+    return remaining;
+  }
+
+  function heal(target, amount, source) {
+    if (!target.alive) return;
+    const before = target.hp;
+    target.hp = Math.min(target.maxHp, target.hp + amount);
+    const real = Math.round(target.hp - before);
+    if (real > 0) push({ t: Math.round(t * 100) / 100, k: 'heal', a: source ? source.uid : null, b: target.uid, d: real });
+  }
+
+  function attack(attacker, mult = 1, opts = {}) {
+    const enemies = aliveEnemies(attacker.side);
+    if (!enemies.length) return null;
+    const target = pickTarget(enemies, rng);
+    const { dmg, crit } = computeDamage(attacker, target, mult, opts);
+    const dealt = damage(target, dmg, attacker, opts.kind || 'atk', crit);
+    attacker.energy = Math.min(100, attacker.energy + 10);
+    if (attacker.lifesteal > 0) heal(attacker, dealt * attacker.lifesteal, attacker);
+    return { target, dealt };
+  }
+
+  function castUlt(f, side) {
+    if (!f.alive || f.energy < 100) return;
+    f.energy = 0;
+    const power = 1 + f.ultPower;
+    push({ t: Math.round(t * 100) / 100, k: 'ult', a: f.uid, x: UNIT_MAP[f.unitId].ult });
+    const enemies = aliveEnemies(side);
+    const allies = all.filter((x) => x.side === side && x.alive);
+    switch (UNIT_MAP[f.unitId].ult) {
+      case 'blast': {
+        if (!enemies.length) break;
+        const t1 = pickTarget(enemies, rng);
+        const others = enemies.filter((e) => e.uid !== t1.uid);
+        const t2 = others.length ? pick(rng, others) : null;
+        for (const target of [t1, t2].filter(Boolean)) {
+          const { dmg } = computeDamage(f, target, 2.1 * power, { kind: 'ult' });
+          damage(target, dmg, f, 'ult');
+        }
+        break;
+      }
+      case 'aoe': {
+        for (const target of enemies) {
+          const { dmg } = computeDamage(f, target, 1.15 * power, { kind: 'ult' });
+          damage(target, dmg, f, 'ult');
+        }
+        break;
+      }
+      case 'heal': {
+        const lowest = allies.slice().sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0];
+        if (lowest) heal(lowest, f.atk * 2.2 * power, f);
+        for (const ally of allies) if (ally !== lowest) heal(ally, f.atk * 0.6 * power, f);
+        break;
+      }
+      case 'shield': {
+        for (const ally of allies) {
+          const add = Math.round(f.atk * 1.1 * power);
+          ally.shield += add;
+          push({ t: Math.round(t * 100) / 100, k: 'shield', a: f.uid, b: ally.uid, d: add });
+        }
+        break;
+      }
+      case 'buff': {
+        for (const ally of allies) {
+          ally.buffAtk = Math.max(ally.buffAtk, 1.25);
+          ally.buffUntil = t + 6;
+        }
+        push({ t: Math.round(t * 100) / 100, k: 'buff', a: f.uid });
+        break;
+      }
+      case 'strike': {
+        for (let i = 0; i < 3 && enemies.length; i++) {
+          const target = pick(rng, aliveEnemies(side));
+          if (!target) break;
+          const { dmg } = computeDamage(f, target, 0.9 * power, { kind: 'ult' });
+          damage(target, dmg, f, 'ult');
+        }
+        break;
+      }
+      case 'drain': {
+        const target = pickTarget(enemies, rng);
+        if (!target) break;
+        const { dmg } = computeDamage(f, target, 1.8 * power, { kind: 'ult' });
+        const dealt = damage(target, dmg, f, 'ult');
+        heal(f, dealt * 0.5, f);
+        break;
+      }
+      default: {
+        for (const target of enemies) {
+          const { dmg } = computeDamage(f, target, 1.0 * power, { kind: 'ult' });
+          damage(target, dmg, f, 'ult');
+        }
+      }
+    }
+  }
+
+  function castXianzhou(side, tier) {
+    const enemies = aliveEnemies(side);
+    if (!enemies.length) return;
+    const allies = all.filter((f) => f.side === side && f.alive);
+    if (!allies.length) return;
+    const avgAtk = allies.reduce((s, f) => s + f.atk, 0) / allies.length;
+    const hits = tier >= 2 ? 3 : 2;
+    const power = tier >= 2 ? 0.8 : 0.5;
+    const source = allies[0];
+    push({ t: Math.round(t * 100) / 100, k: 'bolt', a: source.uid, n: hits });
+    for (let i = 0; i < hits; i++) {
+      const target = pick(rng, aliveEnemies(side));
+      if (!target) break;
+      const dmg = Math.max(1, Math.round(avgAtk * power));
+      damage(target, dmg, source, 'bolt');
+    }
+  }
+
+  while (t < MAX_T && !ended) {
+    t += DT;
+    // 每秒結算：回復、中毒
+    if (t >= nextRegen) {
+      nextRegen += 1;
+      for (const f of all) {
+        if (!f.alive) continue;
+        const regen = Math.round(f.maxHp * f.regen);
+        if (regen > 0) heal(f, regen, f);
+      }
+      // 虛無中毒（由擁有虛無羈絆的一方施加給敵方）
+      const poisonA = traitsA.find((x) => x.id === 'nihility')?.tier || 0;
+      const poisonB = traitsB.find((x) => x.id === 'nihility')?.tier || 0;
+      const poisonTick = (team, tier) => {
+        for (const f of team) {
+          if (!f.alive) continue;
+          const dmg = Math.max(1, Math.round(f.maxHp * (tier >= 2 ? 0.02 : 0.01)));
+          f.hp -= dmg;
+          f.energy = Math.min(100, f.energy + 3);
+          push({ t: Math.round(t * 100) / 100, k: 'hit', a: null, b: f.uid, d: dmg, c: 0, sh: 0, x: 'dot' });
+        }
+      };
+      if (poisonA) poisonTick(B, poisonA);
+      if (poisonB) poisonTick(A, poisonB);
+      for (const f of [...A, ...B]) {
+        if (f.alive && f.hp <= 0) {
+          f.hp = 0; f.alive = false;
+          push({ t: Math.round(t * 100) / 100, k: 'die', a: f.uid });
+        }
+      }
+      if (poisonA || poisonB) push({ t: Math.round(t * 100) / 100, k: 'dot' });
+    }
+
+    // 仙舟神君
+    if (t >= nextXianzhou) {
+      const tierA = traitsA.find((x) => x.id === 'xianzhou')?.tier || 0;
+      const tierB = traitsB.find((x) => x.id === 'xianzhou')?.tier || 0;
+      if (tierA) castXianzhou('A', tierA);
+      if (tierB) castXianzhou('B', tierB);
+      nextXianzhou += tierA >= 2 || tierB >= 2 ? 3.2 : 3.5;
+    }
+
+    // 普攻
+    for (const f of all) {
+      if (!f.alive) continue;
+      f.atkTimer -= DT;
+      if (f.atkTimer > 0) continue;
+      f.atkTimer += 1 / Math.max(0.2, f.spd);
+      const res = attack(f);
+      if (!res) continue;
+      f.atkCount += 1;
+      // 毀滅濺射
+      if (f.splash > 0) {
+        const enemies = aliveEnemies(f.side);
+        if (enemies.length) {
+          const splashTarget = pick(rng, enemies);
+          const splashDmg = Math.max(1, Math.round(res.dealt * f.splash));
+          damage(splashTarget, splashDmg, f, 'splash');
+        }
+      }
+      // 歡愉追加
+      if (f.followChance > 0 && rng() < f.followChance) {
+        const enemies = aliveEnemies(f.side);
+        if (enemies.length) {
+          const target = pick(rng, enemies);
+          const { dmg } = computeDamage(f, target, f.followMult, { kind: 'follow' });
+          damage(target, dmg, f, 'follow');
+        }
+      }
+      // 智識每 5 次攻擊
+      if (f.eruditionTier && f.atkCount % 5 === 0) {
+        const enemies = aliveEnemies(f.side);
+        if (enemies.length) {
+          push({ t: Math.round(t * 100) / 100, k: 'erudition', a: f.uid });
+          for (const target of enemies) {
+            const { dmg } = computeDamage(f, target, f.eruditionTier >= 2 ? 1.5 : 0.9, { kind: 'erudition' });
+            damage(target, dmg, f, 'erudition');
+          }
+        }
+      }
+      // 終結技
+      if (f.energy >= 100 && f.alive) castUlt(f, f.side);
+    }
+
+    // 勝負判定
+    const aAlive = A.some((f) => f.alive);
+    const bAlive = B.some((f) => f.alive);
+    if (!aAlive || !bAlive) {
+      ended = true;
+      winner = !aAlive && !bAlive ? 'draw' : !bAlive ? 'A' : 'B';
+    }
+  }
+
+  if (!ended) {
+    const aHp = A.filter((f) => f.alive).reduce((s, f) => s + f.hp, 0);
+    const bHp = B.filter((f) => f.alive).reduce((s, f) => s + f.hp, 0);
+    const aAlive = A.filter((f) => f.alive).length;
+    const bAlive = B.filter((f) => f.alive).length;
+    if (aHp === bHp) {
+      if (aAlive === bAlive) winner = 'draw';
+      else winner = aAlive > bAlive ? 'A' : 'B';
+    } else {
+      winner = aHp > bHp ? 'A' : 'B';
+    }
+  }
+
+  push({ t: Math.round(t * 100) / 100, k: 'end', w: winner });
+  const survivors = (winner === 'A' ? A : winner === 'B' ? B : []).filter((f) => f.alive)
+    .map((f) => ({ uid: f.uid, unitId: f.unitId, star: f.star, hp: Math.round(f.hp), maxHp: f.maxHp }));
+  const result = {
+    winner,
+    aHp: Math.round(A.filter((f) => f.alive).reduce((s, f) => s + f.hp, 0)),
+    bHp: Math.round(B.filter((f) => f.alive).reduce((s, f) => s + f.hp, 0)),
+    aAlive: A.filter((f) => f.alive).length,
+    bAlive: B.filter((f) => f.alive).length,
+    survivors,
+    duration: Math.round(t * 10) / 10,
+    timeout: !ended
+  };
+
+  return {
+    seed,
+    start: startSnapshot,
+    events,
+    result
+  };
+}
+
+export { ITEM_LIST, TRAITS, UNITS };
