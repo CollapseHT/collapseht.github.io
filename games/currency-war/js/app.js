@@ -372,7 +372,8 @@ function openPoolGuide() {
   const traitChips = (u) => u.traits.map((id) => {
     const tr = TRAITS[id];
     if (!tr) return '';
-    return `<span class="pc-trait ${tr.group}">${tr.icon} ${escapeHtml(tr.name)}</span>`;
+    const counts = id === 'guild' ? '2+ · 3★1-6' : (tr.thresholds || []).join('/');
+    return `<span class="pc-trait ${tr.group}">${tr.icon} ${escapeHtml(tr.name)} <em>${counts}</em></span>`;
   }).join('');
   openModal(`
     <button class="close-x" data-close type="button">✕</button>
