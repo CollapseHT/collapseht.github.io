@@ -421,7 +421,13 @@ input:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(255, 193, 77
   font-size: 0.52rem; letter-spacing: -0.04em; color: var(--gold); white-space: nowrap;
   text-shadow: 0 1px 2px #000, 0 0 6px rgba(255, 193, 77, 0.6);
 }
-.ucard .u-name { font-size: 0.6rem; font-weight: 700; line-height: 1.15; margin-top: 3px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ucard .u-name {
+  font-size: clamp(0.5rem, 0.82vw, 0.62rem);
+  font-weight: 700; line-height: 1.08; margin-top: 2px;
+  max-width: 100%; min-height: 1.05em;
+  white-space: normal; word-break: keep-all; overflow: visible; text-overflow: clip;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+}
 .ucard .u-cost {
   position: absolute; top: 2px; left: 3px; font-size: 0.52rem; font-weight: 700;
   color: var(--cost, #fff); opacity: 0.9;
@@ -432,8 +438,14 @@ input:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(255, 193, 77
   border: 1px solid rgba(255, 255, 255, 0.12);
 }
 .ucard .u-pos.on { color: #2a1700; background: var(--gold); border-color: var(--gold); }
-.ucard .u-items { display: flex; gap: 1px; margin-top: 1px; height: 10px; }
-.ucard .u-items i { font-style: normal; font-size: 0.46rem; line-height: 1; }
+.ucard .u-items { display: flex; gap: 2px; margin-top: 2px; height: 13px; }
+.ucard .u-items i {
+  font-style: normal; font-size: 0.55rem; line-height: 1;
+  width: 13px; height: 13px; display: grid; place-items: center;
+  border-radius: 3px; background: rgba(255, 193, 77, 0.16);
+  border: 1px solid rgba(255, 193, 77, 0.45);
+}
+.ucard.has-items { box-shadow: inset 0 0 0 1px rgba(255, 193, 77, 0.4), 0 0 14px rgba(255, 193, 77, 0.16); }
 .ucard .u-dmg {
   position: absolute; inset: 0; display: grid; place-items: center; border-radius: 10px;
   font-size: 0.8rem; font-weight: 700; color: #fff; background: rgba(255, 60, 90, 0.35);
@@ -485,7 +497,7 @@ input:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(255, 193, 77
 
 /* ───────────────── 商店 ───────────────── */
 .shop-bar {
-  display: grid; grid-template-columns: 208px minmax(0, 1fr) 152px; gap: 12px;
+  display: grid; grid-template-columns: 208px minmax(0, 1fr) 170px; gap: 12px;
   margin-top: 12px; padding: 12px;
   background: var(--panel); border: 1px solid var(--line); border-radius: 18px;
   backdrop-filter: blur(14px);
@@ -691,6 +703,122 @@ input:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(255, 193, 77
 .cw-footer a { color: var(--muted); text-decoration: none; }
 .cw-footer a:hover { color: var(--gold); }
 
+/* ───────────────── 牌位 ───────────────── */
+.rank-card {
+  display: flex; align-items: center; gap: 12px;
+  max-width: 760px; margin: 2.2vh auto 0; padding: 10px 16px;
+  background: linear-gradient(120deg, rgba(255, 193, 77, 0.1), rgba(167, 139, 250, 0.08));
+  border: 1px solid rgba(255, 193, 77, 0.26); border-radius: 18px;
+  box-shadow: var(--shadow-sm);
+}
+.rank-badge {
+  width: 52px; height: 52px; flex: none; border-radius: 15px;
+  display: grid; place-items: center; font-weight: 700; font-size: 1.1rem;
+  color: #2a1700; letter-spacing: 0.02em;
+  background: linear-gradient(135deg, #ffe9a8, var(--gold) 55%, var(--gold-2));
+  border: 1px solid rgba(255, 236, 180, 0.9);
+  box-shadow: 0 6px 18px rgba(255, 170, 40, 0.25);
+}
+.rank-info { display: flex; flex-direction: column; gap: 1px; min-width: 128px; }
+.rank-info b { font-size: 0.86rem; }
+.rank-info span { font-size: 0.66rem; color: var(--muted); }
+.rank-progress { flex: 1; height: 7px; border-radius: 999px; background: rgba(0, 0, 0, 0.35); overflow: hidden; border: 1px solid var(--line); }
+.rank-progress div { height: 100%; width: 0; background: linear-gradient(90deg, var(--gold), var(--pink)); transition: width 0.5s; }
+.rank-card .btn { flex: none; }
+.hud-rank {
+  font-size: 0.58rem; font-weight: 700; color: #2a1700;
+  background: var(--gold); border-radius: 6px; padding: 1px 5px;
+  letter-spacing: 0.04em;
+}
+
+/* ───────────────── 資源列 ───────────────── */
+.resource-strip {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  padding: 8px 14px; margin-bottom: 10px;
+  background: linear-gradient(90deg, rgba(255, 193, 77, 0.11), rgba(127, 220, 255, 0.06));
+  border: 1px solid rgba(255, 193, 77, 0.24); border-radius: 14px;
+  font-size: 0.76rem; color: var(--muted);
+}
+.rs-item { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
+.rs-item b { color: var(--text); font-size: 0.92rem; }
+.rs-item.gold b { color: var(--gold); font-size: 1.15rem; }
+.rs-item.rank { color: var(--gold); font-weight: 700; }
+.rs-xp {
+  flex: 0 1 230px; min-width: 120px; height: 11px; position: relative;
+  border-radius: 999px; background: rgba(0, 0, 0, 0.4); overflow: hidden; border: 1px solid var(--line);
+}
+.rs-item.rank { margin-left: auto; }
+.rs-xp div { height: 100%; width: 0; background: linear-gradient(90deg, var(--cyan), var(--purple)); transition: width 0.4s; }
+.rs-xp span {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  font-size: 0.55rem; font-weight: 700; color: #fff; text-shadow: 0 1px 2px #000;
+}
+
+/* ───────────────── 玩家名單 ───────────────── */
+.roster { display: flex; gap: 6px; overflow-x: auto; padding: 0 0 3px; margin-bottom: 8px; }
+.roster::-webkit-scrollbar { height: 4px; }
+.roster::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.18); border-radius: 999px; }
+.roster-chip {
+  flex: 0 0 auto; display: flex; align-items: center; gap: 7px;
+  padding: 5px 10px; border-radius: 999px; white-space: nowrap;
+  background: rgba(255, 255, 255, 0.04); border: 1px solid var(--line);
+  font-size: 0.68rem; color: var(--muted);
+}
+.roster-chip b { color: var(--text); font-weight: 700; }
+.roster-chip.me { border-color: var(--cyan); background: rgba(127, 220, 255, 0.08); }
+.roster-chip.opp { border-color: var(--pink); background: rgba(255, 158, 210, 0.09); box-shadow: 0 0 0 1px rgba(255, 158, 210, 0.2); }
+.roster-chip.dead { opacity: 0.4; }
+.roster-chip.dead b { text-decoration: line-through; }
+.roster-chip .rc-hp { width: 42px; height: 4px; border-radius: 999px; background: rgba(0, 0, 0, 0.45); overflow: hidden; }
+.roster-chip .rc-hp i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #ff5d7a, #ff9ed2); }
+.roster-chip.opp .rc-hp i { background: linear-gradient(90deg, #a78bfa, #7fdcff); }
+.roster-chip .rc-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
+.roster-chip.offline .rc-dot { background: var(--muted-2); }
+
+/* ───────────────── 淘汰 / PvE ───────────────── */
+.eliminated-banner {
+  padding: 10px 14px; margin-bottom: 10px; border-radius: 12px; text-align: center;
+  font-size: 0.8rem; font-weight: 700; color: #ffd0d7;
+  background: rgba(255, 107, 129, 0.12); border: 1px solid rgba(255, 107, 129, 0.45);
+}
+.pve-badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 0.6rem; font-weight: 700; color: #2a1700;
+  background: linear-gradient(135deg, #ffe08a, var(--gold)); border-radius: 999px; padding: 1px 8px;
+}
+
+/* ───────────────── 賣出區 / 裝備 ───────────────── */
+.sell-zone {
+  display: flex; align-items: center; justify-content: center; gap: 5px;
+  padding: 6px 4px; border-radius: 10px; cursor: pointer;
+  border: 1px dashed rgba(255, 107, 129, 0.5);
+  background: rgba(255, 107, 129, 0.05);
+  color: #ffc7d2; font-size: 0.64rem; font-weight: 600; line-height: 1.2; text-align: center;
+}
+.sell-zone .sell-icon { font-size: 1rem; }
+.sell-zone:hover, .sell-zone.drop-ok {
+  border-color: var(--red); color: #ffd0d7; background: rgba(255, 107, 129, 0.14);
+}
+.item-bench .item-chip {
+  padding: 6px 9px; font-size: 0.72rem;
+  border-color: rgba(255, 193, 77, 0.3); background: rgba(255, 193, 77, 0.06);
+}
+.item-bench .item-chip .ic { font-size: 1rem; }
+.du-actions .btn-sell {
+  background: linear-gradient(135deg, #ff9ead, #ff5d7a); color: #2a0008;
+  border-color: #ffc0cb; font-weight: 700;
+}
+
+/* ───────────────── 排名結算 ───────────────── */
+.rank-result {
+  margin: 12px 0 0; padding: 10px 14px; border-radius: 12px;
+  font-size: 0.78rem; color: var(--muted);
+  background: rgba(255, 193, 77, 0.08); border: 1px solid rgba(255, 193, 77, 0.3);
+}
+.rank-result b { color: var(--gold); }
+.rank-result .delta-up { color: var(--green); font-weight: 700; }
+.rank-result .delta-down { color: var(--red); font-weight: 700; }
+
 /* ───────────────── 響應式 ───────────────── */
 @media (max-width: 1120px) {
   .game-grid { grid-template-columns: 190px minmax(0, 1fr) 200px; }
@@ -735,6 +863,12 @@ input:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(255, 193, 77
   .shop-ready { order: 3; flex: 0 0 auto; flex-direction: row; align-items: center; gap: 6px; }
   .ready-hint { display: none; }
   .btn-ready { padding: 8px 12px; font-size: 0.76rem; }
+  .sell-zone { display: none; }
+  .rank-card { flex-wrap: wrap; margin-top: 1.2vh; }
+  .rank-progress { flex-basis: 100%; order: 5; }
+  .resource-strip { gap: 8px; font-size: 0.7rem; padding: 7px 10px; }
+  .rs-xp { flex-basis: 100%; order: 6; }
+  .roster { margin-bottom: 6px; }
   .room-players { grid-template-columns: 1fr; }
   .howto-strip { grid-template-columns: 1fr; }
   .hud { grid-template-columns: 1fr auto; }
@@ -756,8 +890,14 @@ input:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(255, 193, 77
   .board { gap: 3px; }
   .board .slot { border-radius: 8px; }
   .ucard { border-radius: 8px; padding: 3px 2px 2px; }
-  .ucard .u-name { font-size: 0.5rem; }
+  .ucard .u-name { font-size: 0.52rem; }
   .ucard .u-avatar { max-width: 32px; }
+  .resource-strip { gap: 6px; font-size: 0.66rem; }
+  .rs-item.gold b { font-size: 1rem; }
+  .roster-chip { font-size: 0.6rem; padding: 4px 8px; }
+  .roster-chip .rc-hp { width: 30px; }
+  .rank-card { padding: 8px 12px; }
+  .rank-badge { width: 44px; height: 44px; font-size: 0.95rem; }
   .ucard .u-pos { font-size: 0.4rem; padding: 0 2px; }
   .board-wrap { padding: 8px; }
   .bench { gap: 3px; }

@@ -1,6 +1,6 @@
 // 星穹貨幣戰爭・連線對弈 — 前端主程式
 import {
-  GAME, UNITS, UNIT_MAP, ITEMS, TRAITS, ELEMENTS, COST_NAME, sellValue
+  GAME, UNITS, UNIT_MAP, ITEMS, TRAITS, ELEMENTS, COST_NAME, sellValue, placementDelta
 } from './data.js';
 import { unitStats, activeTraits } from './engine.js';
 import {
@@ -32,7 +32,9 @@ const S = {
   pendingGameover: null,
   gameoverShown: false,
   battle: null,
-  nickname: ''
+  nickname: '',
+  pid: null,
+  rank: null
 };
 
 const battle = new Battle();
@@ -43,12 +45,14 @@ function init() {
   const params = new URLSearchParams(location.search);
   const room = normalizeRoomCode(params.get('room'));
   S.nickname = localStorage.getItem('cw_name') || '';
+  S.pid = getPid();
   $('#nicknameInput').value = S.nickname;
   $('#serverInfo').textContent = `伺服器 ${defaultServerBase().replace(/^wss?:\/\//, '')}`;
 
   bindGlobal();
   bindLobby();
   bindGame();
+  fetchRank();
   requestAnimationFrame(timerLoop);
 
   if (room && room.length >= 4) {
@@ -102,6 +106,7 @@ function bindLobby() {
   $('#leaveRoomBtn').addEventListener('click', () => confirmLeave());
   $('#readyBtnRoom').addEventListener('click', () => send({ t: 'ready' }));
   $('#startBtnRoom').addEventListener('click', () => send({ t: 'start' }));
+  $('#leaderboardBtn').addEventListener('click', openLeaderboard);
 }
 
 function readNickname() {
@@ -109,6 +114,100 @@ function readNickname() {
   if (v) { localStorage.setItem('cw_name', v); return v; }
   const fallback = localStorage.getItem('cw_name') || '開拓者';
   return fallback;
+}
+
+// ─────────────────────────────── 牌位 / 排行榜 ───────────────────────────────
+function getPid() {
+  try {
+    let pid = localStorage.getItem('cw_pid');
+    if (!pid) {
+      pid = (crypto.randomUUID?.() || `p-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`);
+      localStorage.setItem('cw_pid', pid);
+    }
+    return pid;
+  } catch {
+    return `p-${Math.random().toString(36).slice(2, 10)}`;
+  }
+}
+
+function httpBase() {
+  let b = defaultServerBase().replace(/\/+$/, '').replace(/\/ws$/i, '');
+  return b.replace(/^wss:\/\//i, 'https://').replace(/^ws:\/\//i, 'http://');
+}
+
+async function fetchRank() {
+  if (!S.pid) return;
+  try {
+    const res = await fetch(`${httpBase()}/api/rank?pid=${encodeURIComponent(S.pid)}`, { cache: 'no-store' });
+    if (!res.ok) return;
+    const j = await res.json();
+    if (j && j.rank) {
+      S.rank = j;
+      renderRank();
+    }
+  } catch { /* 離線時不影響遊戲 */ }
+}
+
+function renderRank() {
+  const r = S.rank?.rank;
+  if (!r) return;
+  const card = $('#rankCard');
+  if (card) card.hidden = false;
+  $('#rankBadge').textContent = r.id;
+  $('#rankName').textContent = r.name;
+  $('#rankScore').textContent = r.nextMin
+    ? `${r.score} 分 · 下一階 ${r.nextMin}`
+    : `${r.score} 分 · 頂階`;
+  $('#rankProgress').style.width = `${Math.round((r.progress || 0) * 100)}%`;
+  const strip = $('#resRank');
+  if (strip) strip.textContent = r.id;
+  const badge = $('#myRankBadge');
+  if (badge) badge.textContent = r.id;
+  updateGameoverRankLine();
+}
+
+function updateGameoverRankLine() {
+  const line = $('#gameoverRankLine');
+  if (!line || !S.rank) return;
+  const r = S.rank.rank;
+  const delta = Number(line.dataset.delta || 0);
+  const cls = delta >= 0 ? 'delta-up' : 'delta-down';
+  const sign = delta >= 0 ? '+' : '';
+  line.innerHTML = `牌位 <b>${r.id} ${escapeHtml(r.name)}</b> · ${r.score} 分
+    <span class="${cls}">（本局 ${sign}${delta}）</span>
+    ${r.nextMin ? ` · 下一階 ${r.nextMin} 分` : ' · 已達頂階'}`;
+}
+
+async function openLeaderboard() {
+  openModal(`
+    <button class="close-x" data-close type="button">✕</button>
+    <h2>🏆 排行榜</h2>
+    <p>依牌位分數排序，最多顯示前 20 名。贏得越多、名次越前面，分數越高。</p>
+    <div id="leaderboardBody" style="margin-top:12px"><p class="muted">載入中…</p></div>
+    <div class="modal-actions"><button class="btn btn-gold" data-close type="button">關閉</button></div>
+  `);
+  try {
+    const res = await fetch(`${httpBase()}/api/leaderboard`, { cache: 'no-store' });
+    const j = await res.json();
+    const rows = j.rows || [];
+    if (!rows.length) {
+      $('#leaderboardBody').innerHTML = '<p class="muted">還沒有人上榜，快去打一場吧！</p>';
+      return;
+    }
+    $('#leaderboardBody').innerHTML = `
+      <table class="score-table">
+        <thead><tr><th>#</th><th>開拓者</th><th>牌位</th><th>分數</th><th>勝/敗</th></tr></thead>
+        <tbody>${rows.map((x) => `<tr>
+          <td>${x.place}</td>
+          <td>${escapeHtml(x.name || '匿名')}</td>
+          <td><b style="color:var(--gold)">${x.rank?.id || 'A1'}</b> ${escapeHtml(x.rank?.name || '')}</td>
+          <td>${x.score}</td>
+          <td>${x.wins || 0} / ${x.losses || 0}</td>
+        </tr>`).join('')}</tbody>
+      </table>`;
+  } catch {
+    $('#leaderboardBody').innerHTML = '<p class="muted">排行榜載入失敗，請稍後再試。</p>';
+  }
 }
 
 // ═══════════════════════════════ 連線 ═══════════════════════════════
@@ -140,7 +239,8 @@ function openSocket(code) {
       S.socket.send({
         t: 'join',
         name: S.nickname || localStorage.getItem('cw_name') || '開拓者',
-        token: S.token
+        token: S.token,
+        pid: S.pid
       });
     },
     onMessage: onMessage,
@@ -181,7 +281,8 @@ function attemptReconnect() {
         S.socket.send({
           t: 'join',
           name: S.nickname || localStorage.getItem('cw_name') || '開拓者',
-          token: S.token
+          token: S.token,
+          pid: S.pid
         });
       },
       onMessage: (msg) => { S.reconnecting = false; S.reconnectAttempt = 0; onMessage(msg); },
@@ -222,6 +323,7 @@ function onMessage(msg) {
     case 'roundResult': onRoundResult(msg); break;
     case 'gameover': onGameover(msg); break;
     case 'matchStart': onMatchStart(); break;
+    case 'notice': toast(msg.msg || '', ''); addLog(msg.msg || '', ''); break;
     case 'error': toast(msg.msg || '操作失敗', 'err'); break;
     case 'pong': break;
     default: break;
@@ -238,6 +340,11 @@ function onState(st) {
   if (st.phase === 'prep' && (prev?.phase !== 'prep' || prev?.round !== st.round)) {
     battle.hide();
     addLog(`第 ${st.round} 回合：準備階段`, '');
+    if (st.matchup?.type === 'pve') {
+      addLog(`第 ${st.round} 回合是獎勵關卡：${st.pve?.name || '壞賬清算體'}`, '');
+    } else if (st.opp) {
+      addLog(`第 ${st.round} 回合對手：${st.opp.name}`, '');
+    }
   }
   if (st.phase === 'starting') {
     battle.hide();
@@ -248,9 +355,12 @@ function onState(st) {
   }
   if (st.phase === 'over' && prev?.phase !== 'over') {
     battle.hide();
-    if (!S.pendingGameover) {
+    if (S.pendingGameover) {
+      showGameover(S.pendingGameover);
+    } else {
       showGameoverFromState();
     }
+    setTimeout(fetchRank, 1200);
   }
   if (st.phase === 'prep' || st.phase === 'starting') {
     S.pendingResult = null;
@@ -281,15 +391,18 @@ function onMatchStart() {
 
 function onCombat(msg) {
   if (!S.state) return;
-  const meSide = S.myId === 'p1' ? 'A' : 'B';
+  const pair = msg.pair || { A: 'p1', B: 'p2' };
+  const meSide = pair.A === S.myId ? 'A' : 'B';
   const my = S.state.you;
   const opp = S.state.opp;
+  const isPve = msg.mode === 'pve';
   battle.play(msg, {
-    mySide: meSide,
+    mySide: isPve ? 'A' : meSide,
+    mode: msg.mode || 'pvp',
     myName: my?.name || '你',
-    oppName: opp?.name || '對手',
+    oppName: isPve ? (msg.opponent?.name || '獎勵關卡') : (opp?.name || msg.opponent?.name || '對手'),
     myHp: my?.hp ?? GAME.startHp,
-    oppHp: opp?.hp ?? GAME.startHp,
+    oppHp: isPve ? null : (opp?.hp ?? GAME.startHp),
     reconnect: !!msg.reconnect,
     onDone: () => {
       send({ t: 'combatDone' });
@@ -313,16 +426,27 @@ function onRoundResult(msg) {
 }
 
 function showRoundResultToast(msg) {
-  const mine = S.myId;
-  if (!msg.winner) {
-    toast(`第 ${msg.round} 回合平手，雙方各損失 ${msg.damage} 生命`, '');
-    addLog(`第 ${msg.round} 回合：平手（-${msg.damage}）`, '');
-  } else if (msg.winner === mine) {
-    toast(`第 ${msg.round} 回合勝利！造成 ${msg.damage} 點傷害`, 'ok');
-    addLog(`第 ${msg.round} 回合：勝利（+${msg.damage} 傷害）`, 'win');
+  if (msg.mode === 'pve') {
+    if (msg.won) {
+      const item = msg.item ? '、獲得裝備' : '';
+      toast(`獎勵關卡通過！+${msg.gold} 金幣、+${msg.xp} 經驗${item}`, 'ok');
+      addLog(`第 ${msg.round} 回合：獎勵關卡通過（+${msg.gold} 金）`, 'win');
+    } else {
+      const extra = msg.comeback ? `（落後補助 +${msg.comeback}）` : '';
+      toast(`獎勵關卡失敗，獲得 ${msg.gold} 金幣${extra}`, '');
+      addLog(`第 ${msg.round} 回合：獎勵關卡失敗（+${msg.gold} 金）`, 'loss');
+    }
+    return;
+  }
+  if (msg.won === true) {
+    toast(`擊敗 ${msg.opponentName || '對手'}！造成 ${msg.damageDealt} 點傷害`, 'ok');
+    addLog(`第 ${msg.round} 回合：擊敗 ${msg.opponentName || '對手'}（+${msg.damageDealt} 傷害）`, 'win');
+  } else if (msg.won === false) {
+    toast(`敗給 ${msg.opponentName || '對手'}，失去 ${msg.damageTaken} 生命`, 'err');
+    addLog(`第 ${msg.round} 回合：敗給 ${msg.opponentName || '對手'}（-${msg.damageTaken} 生命）`, 'loss');
   } else {
-    toast(`第 ${msg.round} 回合落敗，失去 ${msg.damage} 生命`, 'err');
-    addLog(`第 ${msg.round} 回合：落敗（-${msg.damage} 生命）`, 'loss');
+    toast(`與 ${msg.opponentName || '對手'} 平手，各損失 ${msg.damageTaken} 生命`, '');
+    addLog(`第 ${msg.round} 回合：平手（-${msg.damageTaken} 生命）`, '');
   }
 }
 
@@ -355,20 +479,15 @@ function showView(name) {
 function renderRoom() {
   const st = S.state;
   const me = st.you;
-  const opp = st.opp;
+  const players = st.players || [];
   $('#roomCode').textContent = st.code;
-  const slots = [me, opp].map((p, i) => {
-    if (!p) {
-      return `<div class="room-player empty">
-        <div class="rp-avatar">＋</div>
-        <div><div class="rp-name">等待玩家加入…</div><div class="rp-state">把房號傳給朋友吧</div></div>
-      </div>`;
-    }
+  $('#roomCapacity').textContent = `${players.length}/${st.maxPlayers || 8}`;
+  const cards = players.map((p) => {
     const isMe = p.id === S.myId;
     const isHost = p.id === st.hostId;
     const stateText = p.ready ? '已準備' : '未準備';
     return `<div class="room-player">
-      <div class="rp-avatar">${isMe ? '🐾' : '🦊'}</div>
+      <div class="rp-avatar">${isMe ? '🐾' : p.slot % 2 ? '🦊' : '🎧'}</div>
       <div>
         <div class="rp-name">${escapeHtml(p.name)}${isMe ? '（你）' : ''}</div>
         <div class="rp-state ${p.ready ? 'ok' : ''} ${isHost ? 'host' : ''}">
@@ -376,78 +495,132 @@ function renderRoom() {
         </div>
       </div>
     </div>`;
-  }).join('');
-  $('#roomPlayers').innerHTML = slots;
-  const both = st.players.length === 2;
+  });
+  if (players.length < 2) {
+    cards.push(`<div class="room-player empty">
+      <div class="rp-avatar">＋</div>
+      <div><div class="rp-name">等待玩家加入…</div><div class="rp-state">2～8 人，把房號傳給朋友</div></div>
+    </div>`);
+  }
+  $('#roomPlayers').innerHTML = cards.join('');
+  const enough = players.length >= 2;
+  const allConnected = players.every((p) => p.connected);
   $('#readyBtnRoom').textContent = me?.ready ? '取消準備' : '準備';
   $('#readyBtnRoom').classList.toggle('btn-gold', !me?.ready);
   $('#readyBtnRoom').classList.toggle('btn-ghost', !!me?.ready);
   const isHost = st.hostId === S.myId;
-  $('#startBtnRoom').hidden = !(isHost && both);
-  $('#startBtnRoom').disabled = !both || !st.players.every((p) => p.connected);
-  if (!both) $('#roomTip').textContent = '把房號或邀請連結傳給朋友，兩人都按下準備就會開始。';
-  else if (isHost) $('#roomTip').textContent = '兩人都在了！按「準備」或直接開始對局。';
-  else $('#roomTip').textContent = '等房主開始，或兩人都按下準備。';
+  $('#startBtnRoom').hidden = !(isHost && enough);
+  $('#startBtnRoom').disabled = !enough || !allConnected;
+  if (!enough) $('#roomTip').textContent = '把房號或邀請連結傳給朋友，2～8 人都可按準備。';
+  else if (isHost) $('#roomTip').textContent = '全部準備好會自動開始，也可以直接按「房主開始」。';
+  else $('#roomTip').textContent = '等房主開始，或所有人按下準備。';
 }
 
 function renderGame() {
   const st = S.state;
   const me = st.you;
   const opp = st.opp;
+  const isPve = st.matchup?.type === 'pve';
   $('#myName').textContent = me.name;
-  $('#oppName').textContent = opp?.name || '等待對手';
+  $('#myRankBadge').textContent = S.rank?.rank?.id || '—';
   $('#myLevel').textContent = `Lv.${me.level}`;
-  $('#oppLevel').textContent = `Lv.${opp?.level ?? '-'}`;
+  $('#oppName').textContent = isPve ? '🎁 獎勵關卡' : (opp?.name || '等待對手');
+  $('#oppLevel').textContent = isPve ? 'PvE' : `Lv.${opp?.level ?? '-'}`;
   const hpPct = Math.max(0, Math.min(100, me.hp));
   $('#myHpFill').style.width = `${hpPct}%`;
   $('#myHpText').textContent = `${me.hp} / ${GAME.startHp}`;
-  const oppHp = opp?.hp ?? 0;
-  $('#oppHpFill').style.width = `${Math.max(0, Math.min(100, oppHp))}%`;
-  $('#oppHpText').textContent = `${oppHp} / ${GAME.startHp}`;
-  $('#myGold').textContent = me.gold;
-  $('#myXp').textContent = me.level >= GAME.maxLevel ? 'MAX' : `${me.xp}/${me.xpNeed}`;
+  const oppHp = isPve ? 0 : (opp?.hp ?? 0);
+  $('#oppHpFill').style.width = `${isPve ? 0 : Math.max(0, Math.min(100, oppHp))}%`;
+  $('#oppHpText').textContent = isPve ? '🎁 獎勵關卡' : `${oppHp} / ${GAME.startHp}`;
+  $('#myStatus').textContent = me.eliminated ? '已淘汰' : me.ready ? '已準備' : '準備中';
+  $('#myStatus').className = `res ${me.eliminated ? 'streak-loss' : me.ready ? 'streak-win' : ''}`;
+  $('#resGold').textContent = me.gold;
+  $('#resLevel').textContent = me.level;
+  $('#resXpFill').style.width = me.level >= GAME.maxLevel ? '100%' : `${Math.min(100, (me.xp / Math.max(1, me.xpNeed)) * 100)}%`;
+  $('#resXpText').textContent = me.level >= GAME.maxLevel ? 'MAX' : `${me.xp}/${me.xpNeed}`;
   const streakClass = me.streak >= 2 ? 'streak-win' : me.streak <= -2 ? 'streak-loss' : '';
-  $('#myStreak').className = `res ${streakClass}`;
-  $('#myStreak').textContent = fmtStreak(me.streak);
-  $('#oppStreak').textContent = fmtStreak(opp?.streak ?? 0);
-  $('#oppConn').textContent = opp ? (opp.connected ? '連線中' : '斷線') : '—';
+  $('#resStreak').className = `rs-item ${streakClass}`;
+  $('#resStreak').textContent = fmtStreak(me.streak);
+  $('#resBoard').textContent = `${me.boardCount}/${me.level}`;
+  $('#resAlive').textContent = `存活 ${st.aliveCount ?? st.players.length}/${st.players.length}`;
+  $('#resRank').textContent = S.rank?.rank?.id || '—';
+  $('#oppStreak').textContent = isPve ? '通過拿獎勵' : fmtStreak(opp?.streak ?? 0);
+  $('#oppConn').textContent = isPve ? '獎勵關卡' : (opp ? (opp.connected ? '連線中' : '斷線') : '—');
   $('#roundLabel').textContent = st.phase === 'starting' ? '即將開始' : `第 ${Math.max(1, st.round)} 回合`;
   $('#shopLevel').textContent = me.level;
   $('#shopXpFill').style.width = me.level >= GAME.maxLevel ? '100%' : `${Math.min(100, (me.xp / Math.max(1, me.xpNeed)) * 100)}%`;
   $('#oddsLine').textContent = me.odds.map((p, i) => (p > 0 ? `${i + 1}費 ${p}%` : null)).filter(Boolean).join(' · ');
   $('#myBoardCount').textContent = `${me.boardCount} / ${me.level}`;
-  $('#oppBoardCount').textContent = `${opp?.boardCount ?? 0} 名`;
-  $('#itemCount').textContent = me.items.length;
+  $('#oppBoardLabel').textContent = isPve ? `獎勵關卡：${st.pve?.name || '壞賬清算體'}` : '對手陣容';
+  $('#oppBoardCount').textContent = isPve
+    ? `${st.pve?.units?.length || 0} 名`
+    : `${opp?.boardCount ?? 0} 名`;
+  $('#itemCount').textContent = `${me.items.length} 件 · 點擊後選角色`;
 
   $('#myBoard').innerHTML = boardHtml(me.board, { mine: true, reverse: false });
-  $('#oppBoard').innerHTML = boardHtml(opp?.board || new Array(GAME.boardSize).fill(null), { mine: false, reverse: true });
+  const oppSlots = isPve ? pveSlots(st.pve) : (opp?.board || new Array(GAME.boardSize).fill(null));
+  $('#oppBoard').innerHTML = boardHtml(oppSlots, { mine: false, reverse: true });
   $('#bench').innerHTML = me.bench.map((u, i) => slotHtml('bench', i, u, { onBoard: false })).join('');
   $('#shop').innerHTML = shopHtml(me);
   $('#traitPanel').innerHTML = traitListHtml(me.traits);
   $('#itemBench').innerHTML = itemBenchHtml(me.items);
   $('#detailPanel').innerHTML = detailHtml();
   $('#logPanel').innerHTML = S.logs.slice(-6).map((l) => `<div class="${l.cls || ''}">${escapeHtml(l.text)}</div>`).join('');
+  $('#roster').innerHTML = rosterHtml(st);
+  $('#eliminatedBanner').hidden = !(me.eliminated && st.phase !== 'over');
 
   const readyBtn = $('#readyBtn');
-  const canAct = st.phase === 'prep';
+  const canAct = st.phase === 'prep' && !me.eliminated;
   readyBtn.disabled = !canAct;
-  readyBtn.textContent = st.phase === 'starting'
-    ? '即將開始…'
-    : st.phase === 'combat'
-      ? '戰鬥中…'
-      : !canAct
-        ? '結算中…'
-        : me.ready ? '已準備 ✓' : '完成準備';
-  readyBtn.classList.toggle('btn-gold', !me.ready && st.phase === 'prep');
-  readyBtn.classList.toggle('btn-ghost', me.ready || st.phase !== 'prep');
-  $('#readyHint').textContent = me.ready
-    ? (opp?.ready ? '雙方都準備好了！' : '等待對手準備…')
-    : (opp?.ready ? '對手已準備，換你了' : '兩人都準備好就開打');
+  readyBtn.textContent = me.eliminated
+    ? '已淘汰'
+    : st.phase === 'starting'
+      ? '即將開始…'
+      : st.phase === 'combat'
+        ? '戰鬥中…'
+        : !canAct
+          ? '結算中…'
+          : me.ready ? '已準備 ✓' : '完成準備';
+  readyBtn.classList.toggle('btn-gold', !me.ready && st.phase === 'prep' && !me.eliminated);
+  readyBtn.classList.toggle('btn-ghost', me.ready || st.phase !== 'prep' || me.eliminated);
+  const others = st.players.filter((p) => p.id !== me.id);
+  const readyOthers = others.filter((p) => p.ready && p.connected).length;
+  $('#readyHint').textContent = me.eliminated
+    ? '觀戰中'
+    : me.ready
+      ? (readyOthers >= others.filter((p) => p.connected).length ? '所有人都準備好了！' : `等待其他玩家…（${readyOthers}/${others.filter((p) => p.connected).length}）`)
+      : (readyOthers > 0 ? `已有 ${readyOthers} 人準備` : '所有人準備好就開打');
   $('#xpBtn').disabled = !canAct || me.level >= GAME.maxLevel || me.gold < GAME.xpBuyCost;
   $('#rerollBtn').disabled = !canAct || me.gold < GAME.rerollCost;
   $('#lockBtn').disabled = !canAct;
   $('#lockBtn').classList.toggle('on', !!me.shopLocked);
   $('#lockBtn').textContent = me.shopLocked ? '已鎖定' : '鎖定';
+  $('#surrenderBtn').hidden = me.eliminated || st.phase === 'over';
+}
+
+function pveSlots(pve) {
+  const slots = new Array(GAME.boardSize).fill(null);
+  for (const u of pve?.units || []) slots[u.slot] = { uid: u.uid, unitId: u.unitId, star: u.star, items: [] };
+  return slots;
+}
+
+function rosterHtml(st) {
+  const oppId = st.matchup?.oppId;
+  return (st.players || []).map((p) => {
+    const cls = [
+      p.id === S.myId ? 'me' : '',
+      p.id === oppId ? 'opp' : '',
+      p.eliminated ? 'dead' : '',
+      p.connected ? '' : 'offline'
+    ].filter(Boolean).join(' ');
+    return `<div class="roster-chip ${cls}">
+      <span class="rc-dot"></span><b>${escapeHtml(p.name)}</b>
+      <span>Lv.${p.level}</span>
+      <span class="rc-hp"><i style="width:${Math.max(0, Math.min(100, p.hp))}%"></i></span>
+      <span>${p.hp}</span>
+      ${p.eliminated ? '<span>淘汰</span>' : ''}
+    </div>`;
+  }).join('');
 }
 
 function boardHtml(slots, { mine, reverse }) {
@@ -473,8 +646,9 @@ function unitCardHtml(unit, { onBoard = false, slot = null, interactive = true }
   if (!def) return '';
   const stats = unitStats(unit, onBoard && slot != null ? { onBoard: true, slot } : {});
   const selected = S.selection?.uid === unit.uid;
+  const hasItems = (unit.items || []).length > 0;
   const el = ELEMENTS[def.element].color;
-  return `<span class="ucard cost-${def.cost}${selected ? ' selected' : ''}" ${interactive ? 'draggable="true"' : ''} data-uid="${unit.uid}" data-tip="unit" data-unit="${unit.unitId}" data-star="${unit.star}">
+  return `<span class="ucard cost-${def.cost}${selected ? ' selected' : ''}${hasItems ? ' has-items' : ''}" ${interactive ? 'draggable="true"' : ''} data-uid="${unit.uid}" data-tip="unit" data-unit="${unit.unitId}" data-star="${unit.star}">
     <span class="u-cost">${def.cost}</span>
     <span class="u-pos ${stats.posActive ? 'on' : ''}">${def.pos === 'front' ? '前' : '後'}</span>
     <span class="u-avatar" style="--el:${el}"><span>${def.emoji}</span><span class="u-stars">${'★'.repeat(unit.star)}</span></span>
@@ -567,8 +741,9 @@ function detailHtml() {
     <div class="du-skill">站位賦能：${posText}</div>
     <div class="du-skill">終結技 <b>${def.ultName}</b>：${def.skill}</div>
     <div class="du-items">${itemRows}</div>
+    <div class="du-skill" style="color:var(--muted-2);font-size:.62rem">賣出：按下方按鈕，或把角色拖到商店／垃圾桶。</div>
     <div class="du-actions">
-      <button class="btn btn-ghost btn-sm" data-sell="${unit.uid}">賣出 +${sellValue(unit)}💰</button>
+      <button class="btn btn-sell btn-sm" data-sell="${unit.uid}">賣出 +${sellValue(unit)}💰</button>
       <button class="btn btn-ghost btn-sm" data-clear-select>取消選取</button>
     </div>
   `;
@@ -585,12 +760,34 @@ function bindGame() {
   const view = $('#viewGame');
 
   view.addEventListener('click', (e) => {
+    const me = S.state?.you;
+    const canAct = S.state?.phase === 'prep' && !me?.eliminated;
     const sell = e.target.closest('[data-sell]');
-    if (sell) { send({ t: 'sell', uid: sell.dataset.sell }); S.selection = null; return; }
+    if (sell) {
+      if (!canAct) { toast('現在不能賣出', 'err'); return; }
+      send({ t: 'sell', uid: sell.dataset.sell });
+      S.selection = null;
+      return;
+    }
     const clear = e.target.closest('[data-clear-select]');
     if (clear) { S.selection = null; S.itemSelection = null; render(); return; }
+    const sellZone = e.target.closest('#sellZone');
+    if (sellZone) {
+      if (!canAct) { toast('現在不能賣出', 'err'); return; }
+      if (S.selection?.type === 'unit') {
+        send({ t: 'sell', uid: S.selection.uid });
+        S.selection = null;
+      } else {
+        toast('先點選一名角色，或把角色拖到這裡', '');
+      }
+      return;
+    }
     const unequip = e.target.closest('[data-unequip]');
-    if (unequip && S.selection) { send({ t: 'unequip', uid: S.selection.uid, item: Number(unequip.dataset.unequip) }); return; }
+    if (unequip && S.selection) {
+      if (!canAct) { toast('現在不能卸下裝備', 'err'); return; }
+      send({ t: 'unequip', uid: S.selection.uid, item: Number(unequip.dataset.unequip) });
+      return;
+    }
     const itemChip = e.target.closest('.item-chip[data-item]');
     if (itemChip) {
       const idx = Number(itemChip.dataset.item);
@@ -601,6 +798,7 @@ function bindGame() {
     }
     const shopCard = e.target.closest('.shop-card[data-slot]');
     if (shopCard) {
+      if (!canAct) { toast('現在不是準備階段', 'err'); return; }
       send({ t: 'buy', slot: Number(shopCard.dataset.slot) });
       return;
     }
@@ -609,6 +807,7 @@ function bindGame() {
   });
 
   view.addEventListener('dragstart', (e) => {
+    if (S.state?.you?.eliminated || S.state?.phase !== 'prep') { e.preventDefault(); return; }
     const card = e.target.closest('.ucard[data-uid]');
     if (card) {
       S.drag = { type: 'unit', uid: card.dataset.uid };
@@ -625,29 +824,37 @@ function bindGame() {
   });
   view.addEventListener('dragend', (e) => {
     e.target.closest('.ucard')?.classList.remove('dragging');
-    $$('.slot.drop-ok').forEach((el) => el.classList.remove('drop-ok'));
+    $$('.slot.drop-ok, .sell-zone.drop-ok').forEach((el) => el.classList.remove('drop-ok'));
     S.drag = null;
   });
   view.addEventListener('dragover', (e) => {
     const slot = e.target.closest('.slot[data-zone]');
     const card = e.target.closest('.ucard[data-uid]');
-    if (!slot && !card) return;
+    const sellZone = e.target.closest('#sellZone');
+    const shopArea = e.target.closest('.shop-bar');
+    if (!slot && !card && !sellZone && !(shopArea && S.drag?.type === 'unit')) return;
     e.preventDefault();
     e.dataTransfer.dropEffect = 'move';
     if (slot) {
       $$('.slot.drop-ok').forEach((el) => { if (el !== slot) el.classList.remove('drop-ok'); });
       slot.classList.add('drop-ok');
     }
+    if (S.drag?.type === 'unit' && (sellZone || shopArea)) {
+      $('#sellZone')?.classList.add('drop-ok');
+    }
   });
   view.addEventListener('dragleave', (e) => {
     const slot = e.target.closest('.slot[data-zone]');
     if (slot) slot.classList.remove('drop-ok');
+    if (e.target.closest('#sellZone')) $('#sellZone')?.classList.remove('drop-ok');
   });
   view.addEventListener('drop', (e) => {
     e.preventDefault();
     const slot = e.target.closest('.slot[data-zone]');
     const card = e.target.closest('.ucard[data-uid]');
     const targetSlot = slot || card?.closest('.slot[data-zone]');
+    const sellZone = e.target.closest('#sellZone');
+    const shopArea = e.target.closest('.shop-bar');
     if (!S.drag) return;
     if (S.drag.type === 'item') {
       const uid = card?.dataset.uid || findUnitInSlot(targetSlot)?.uid;
@@ -655,17 +862,21 @@ function bindGame() {
         send({ t: 'equip', item: S.drag.index, uid });
         S.itemSelection = null;
       }
+    } else if (S.drag.type === 'unit' && (sellZone || shopArea)) {
+      send({ t: 'sell', uid: S.drag.uid });
+      S.selection = null;
+      toast('已賣出角色', 'ok');
     } else if (S.drag.type === 'unit' && targetSlot) {
       send({ t: 'move', uid: S.drag.uid, to: { zone: targetSlot.dataset.zone, index: Number(targetSlot.dataset.index) } });
     }
-    $$('.slot.drop-ok').forEach((el) => el.classList.remove('drop-ok'));
+    $$('.slot.drop-ok, .sell-zone.drop-ok').forEach((el) => el.classList.remove('drop-ok'));
     S.drag = null;
   });
 }
 
 function onSlotClick(zone, index) {
   const st = S.state;
-  if (!st || st.phase !== 'prep') return;
+  if (!st || st.phase !== 'prep' || st.you.eliminated) return;
   const arr = zone === 'board' ? st.you.board : st.you.bench;
   const occupant = arr[index];
   if (S.itemSelection != null) {
@@ -803,12 +1014,13 @@ function openHelp() {
   openModal(`
     <button class="close-x" data-close type="button">✕</button>
     <h2>💰 玩法說明</h2>
-    <p>這是一個 1v1 即時自走棋。兩人同房，各自經營「壞賬清算模擬器」，用金幣招募員工、湊羈絆、升星，戰鬥全自動演算。</p>
+    <p>這是一個 2～8 人即時自走棋。同房玩家各自經營「壞賬清算模擬器」，用金幣招募員工、湊羈絆、升星，戰鬥全自動演算。</p>
     <h3>回合流程</h3>
     <ul>
-      <li><b>準備 30 秒：</b>買角色、刷新商店、買經驗、排陣容。</li>
-      <li><b>戰鬥：</b>雙方陣容自動開打，搶先把對手打光。</li>
-      <li><b>結算：</b>敗方失去生命，生命歸零就輸了。</li>
+      <li><b>準備 45 秒：</b>買角色、刷新商店、買經驗、排陣容。所有人按完成準備會立即開打。</li>
+      <li><b>獎勵關卡：</b>第 1、2、6、10、14、18 回合是 PvE 壞賬清算體，不會扣生命，還會給金幣／經驗／裝備，落後者有額外補助。</li>
+      <li><b>戰鬥：</b>系統隨機配對，2 人以上就會有不同對手；單數時一人打獎勵關卡。生命歸零淘汰，最後存活者獲勝。</li>
+      <li><b>牌位：</b>依名次獲得 A1～A8 分數，排行榜可看前 20 名。</li>
     </ul>
     <h3>經濟</h3>
     <ul>
@@ -826,7 +1038,8 @@ function openHelp() {
     <h3>操作</h3>
     <ul>
       <li>點商店卡片購買；點角色選取，再點空格移動或點另一名角色交換。</li>
-      <li>點裝備再點角色即可裝備；詳情面板可卸下或賣出。</li>
+      <li>點裝備再點角色即可裝備；右側詳情可卸下。</li>
+      <li>賣出角色：拖到商店／垃圾桶，或在右側詳情按「賣出」。</li>
       <li>電腦可直接拖曳；手機用點擊。</li>
     </ul>
     <h3>連線設定</h3>
@@ -835,7 +1048,7 @@ function openHelp() {
       <input id="serverInput" value="${escapeHtml(defaultServerBase())}" spellcheck="false" />
       <button class="btn btn-ghost btn-sm" id="saveServerBtn" type="button">套用</button>
     </div>
-    <p style="margin-top:6px;font-size:.68rem">自架伺服器可填 <code>ws://127.0.0.1:8787/ws</code>。套用後重新整理。</p>
+    <p style="margin-top:6px;font-size:.68rem">自架伺服器可填 <code>ws://127.0.0.1:8788/ws</code>。套用後重新整理。</p>
     <div class="modal-actions"><button class="btn btn-gold" data-close type="button">知道了</button></div>
   `);
   $('#saveServerBtn')?.addEventListener('click', () => {
@@ -848,9 +1061,10 @@ function openHelp() {
 
 function confirmSurrender() {
   if (!S.joined || !['starting', 'prep', 'combat', 'result'].includes(S.state?.phase)) return;
+  const many = (S.state?.players?.length || 0) > 2;
   openModal(`
     <h2>確定要投降嗎？</h2>
-    <p>投降會直接結束這場對局，對手獲勝。下次記得留點錢吃利息。</p>
+    <p>${many ? '投降後你會立刻被淘汰，其他玩家會繼續對局；下次記得留點錢吃利息。' : '投降會直接結束這場對局，對手獲勝。下次記得留點錢吃利息。'}</p>
     <div class="modal-actions">
       <button class="btn btn-ghost" data-close type="button">再撐一下</button>
       <button class="btn btn-gold" id="confirmSurrenderBtn" type="button">投降</button>
@@ -865,9 +1079,10 @@ function confirmSurrender() {
 function confirmLeave() {
   if (!S.joined) return backToLobby();
   const inGame = ['starting', 'prep', 'combat', 'result'].includes(S.state?.phase);
+  const many = (S.state?.players?.length || 0) > 2;
   openModal(`
     <h2>${inGame ? '確定要離開對局嗎？' : '離開房間？'}</h2>
-    <p>${inGame ? '對局中離開視同投降，對手會直接獲勝。' : '房間會保留給對手，你可以重新加入。'}</p>
+    <p>${inGame ? (many ? '對局中離開視同淘汰，其他玩家會繼續。' : '對局中離開視同投降，對手會直接獲勝。') : '房間會保留給其他人，你可以重新加入。'}</p>
     <div class="modal-actions">
       <button class="btn btn-ghost" data-close type="button">取消</button>
       <button class="btn btn-gold" id="confirmLeaveBtn" type="button">離開</button>
@@ -915,28 +1130,41 @@ function showGameover(msg) {
   if (S.gameoverShown && $('#modalRoot').innerHTML) return;
   S.gameoverShown = true;
   const mine = S.myId;
-  const win = msg.winner === mine;
-  const draw = !msg.winner;
-  const title = draw ? '平　手' : win ? '勝　利' : '敗　北';
-  const color = draw ? 'var(--cyan)' : win ? 'var(--gold)' : 'var(--red)';
-  const rows = (msg.players || []).map((p) => `<tr>
+  const placements = msg.placements || [];
+  const total = placements.length || (msg.players || []).length || 1;
+  const placeMap = new Map(placements.map((p) => [p.id, p.placement]));
+  const myPlacement = msg.yourPlacement || placeMap.get(mine) || total;
+  const isWin = msg.winner === mine;
+  const title = isWin ? '勝　利' : msg.winner ? `第 ${myPlacement} 名` : '平　手';
+  const color = isWin
+    ? 'var(--gold)'
+    : msg.winner
+      ? (myPlacement <= Math.ceil(total / 2) ? 'var(--pink)' : 'var(--red)')
+      : 'var(--cyan)';
+  const players = (msg.players || []).slice().sort((a, b) => (placeMap.get(a.id) || 99) - (placeMap.get(b.id) || 99));
+  const rows = players.map((p) => `<tr>
+    <td><b style="color:var(--gold)">#${placeMap.get(p.id) || '-'}</b></td>
     <td>${escapeHtml(p.name)}${p.id === mine ? '（你）' : ''}</td>
-    <td>${p.hp}</td><td>${p.wins}</td><td>${p.losses}</td><td>${p.damageDealt}</td>
+    <td>${p.hp}</td><td>${p.wins ?? 0}</td><td>${p.losses ?? 0}</td><td>${p.damageDealt ?? 0}</td>
   </tr>`).join('');
+  const delta = Number(msg.rankDelta || 0);
   const votes = S.state?.rematchVotes || [];
   const voted = votes.includes(mine);
   openModal(`
     <div class="result-modal-title" style="color:${color}">${title}</div>
-    <div class="result-modal-sub">${draw ? '雙方都撐到了最後' : win ? '你的投資組合笑到了最後' : '下次記得留點錢吃利息'}</div>
+    <div class="result-modal-sub">${isWin ? '你的投資組合笑到了最後' : msg.winner ? `共 ${total} 人參戰，下次再往上爬！` : '所有人都撐到了最後'}</div>
+    <div class="rank-result" id="gameoverRankLine" data-delta="${delta}">牌位結算中…</div>
     <table class="score-table">
-      <thead><tr><th>開拓者</th><th>剩餘生命</th><th>勝場</th><th>敗場</th><th>造成傷害</th></tr></thead>
+      <thead><tr><th>#</th><th>開拓者</th><th>生命</th><th>勝</th><th>敗</th><th>造成傷害</th></tr></thead>
       <tbody>${rows}</tbody>
     </table>
     <div class="modal-actions">
       <button class="btn btn-ghost" id="toLobbyBtn" type="button">回大廳</button>
-      <button class="btn btn-gold" id="rematchBtn" type="button" ${voted ? 'disabled' : ''}>${voted ? '等待對手…' : '再來一局'}</button>
+      <button class="btn btn-gold" id="rematchBtn" type="button" ${voted ? 'disabled' : ''}>${voted ? '等待其他玩家…' : '再來一局'}</button>
     </div>
   `, { wide: true, sticky: true });
+  updateGameoverRankLine();
+  setTimeout(fetchRank, 900);
   $('#toLobbyBtn').addEventListener('click', () => {
     send({ t: 'leave' });
     S.intentionalClose = true;
@@ -946,19 +1174,26 @@ function showGameover(msg) {
   $('#rematchBtn').addEventListener('click', () => {
     send({ t: 'rematch' });
     $('#rematchBtn').disabled = true;
-    $('#rematchBtn').textContent = '等待對手…';
+    $('#rematchBtn').textContent = '等待其他玩家…';
   });
 }
 
 function showGameoverFromState() {
   const st = S.state;
   if (!st || st.phase !== 'over') return;
-  const winner = st.finalWinner;
+  const mine = S.myId;
+  const placements = st.finalPlacements || [];
+  const placement = st.you?.placement || placements.find((p) => p.id === mine)?.placement || 1;
+  const total = placements.length || st.players.length || 1;
   showGameover({
-    winner,
+    winner: st.finalWinner,
+    placements,
+    yourPlacement: placement,
+    rankDelta: placementDelta(placement, Math.max(2, total)),
     players: (st.players || []).map((p) => ({
       id: p.id, name: p.name, hp: p.hp,
-      wins: p.wins ?? 0, losses: p.losses ?? 0, damageDealt: p.damageDealt ?? 0
+      wins: p.wins ?? 0, losses: p.losses ?? 0, damageDealt: p.damageDealt ?? 0,
+      eliminated: p.eliminated
     }))
   });
 }

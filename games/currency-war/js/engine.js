@@ -849,4 +849,74 @@ export function simulateCombat(playerA, playerB, seed = 1) {
   };
 }
 
+// ────────────────────────────── PvE 獎勵關卡 ──────────────────────────────
+const PVE_PLANS = {
+  1: [['sushang', 1], ['hook', 1]],
+  2: [['natasha', 1], ['danheng', 1], ['pela', 1]],
+  6: [['yanqing', 2], ['xueyi', 2], ['luocha', 1], ['guinaifen', 1]],
+  10: [['silverwolf', 2], ['kafka', 2], ['clara', 2], ['huohuo', 2], ['sampo', 1]],
+  14: [['yanqing', 2], ['jingliu', 2], ['luocha', 2], ['tingyun', 2], ['sushang', 2], ['clara', 2]],
+  18: [['jingliu', 2], ['acheron', 2], ['luocha', 2], ['robin', 2], ['firefly', 2], ['clara', 2], ['silverwolf', 3]]
+};
+
+export function pvePlanFor(round) {
+  const keys = Object.keys(PVE_PLANS).map(Number).sort((a, b) => a - b);
+  let key = keys[0];
+  for (const k of keys) if (round >= k) key = k;
+  return PVE_PLANS[key] || PVE_PLANS[1];
+}
+
+export function buildPveWave(round) {
+  const plan = pvePlanFor(round);
+  const wave = createPlayer('pve', `壞賬清算體・Lv.${round}`);
+  wave.id = 'pve';
+  wave.level = 9;
+  const front = [];
+  const back = [];
+  plan.forEach(([unitId, star], i) => {
+    const def = UNIT_MAP[unitId];
+    if (!def) return;
+    const unit = { uid: `pve-${i}`, unitId, star, items: [] };
+    (def.pos === 'front' ? front : back).push(unit);
+  });
+  const startCol = (n) => Math.max(0, 3 - Math.floor(n / 2));
+  front.forEach((unit, i) => { wave.board[startCol(front.length) + i] = unit; });
+  back.forEach((unit, i) => { wave.board[GAME.boardCols + startCol(back.length) + i] = unit; });
+  return wave;
+}
+
+export function pveView(round) {
+  const wave = buildPveWave(round);
+  return {
+    round,
+    name: wave.name,
+    units: wave.board.map((u, slot) => u ? {
+      uid: u.uid, unitId: u.unitId, star: u.star, slot,
+      name: UNIT_MAP[u.unitId]?.name || u.unitId,
+      emoji: UNIT_MAP[u.unitId]?.emoji || '❔',
+      cost: UNIT_MAP[u.unitId]?.cost || 1
+    } : null).filter(Boolean)
+  };
+}
+
+export function pveReward(round, hp, won) {
+  const base = won ? 4 + Math.floor(round / 3) : 2;
+  const comeback = hp < 30 ? 3 : hp < 50 ? 2 : 0;
+  return {
+    gold: base + comeback,
+    xp: won ? 2 : 1,
+    item: won ? 1 : 0,
+    comeback
+  };
+}
+
+export function shuffle(arr, rng = Math.random) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
 export { ITEM_LIST, TRAITS, UNITS };

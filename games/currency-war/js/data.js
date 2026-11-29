@@ -3,11 +3,13 @@
 // 本作是粉絲創作，非官方遊戲；角色名稱與世界觀屬於米哈遊。
 
 export const GAME = {
-  version: '1.0.0',
+  version: '2.0.0',
   startHp: 100,
   startGold: 8,
   startLevel: 3,
   maxLevel: 9,
+  minPlayers: 2,
+  maxPlayers: 8,
   shopSize: 5,
   benchSize: 9,
   boardRows: 2,
@@ -16,15 +18,16 @@ export const GAME = {
   xpBuyCost: 4,
   xpBuyAmount: 4,
   xpPerRound: 2,
-  prepMs: 30000,
+  prepMs: 45000,
   startMs: 4000,
   combatMaxMs: 26000,
-  resultMs: 4500,
+  resultMs: 5000,
   maxRounds: 24,
   itemRounds: [3, 6, 9, 12, 15, 18],
   itemSlots: 2,
   interestCap: 5,
-  boardSize: 14
+  boardSize: 14,
+  pveRounds: [1, 2, 6, 10, 14, 18]
 };
 
 // 升到下一級所需經驗（索引 = 目前等級）
@@ -395,6 +398,46 @@ export const ITEMS = {
     desc: '每秒回復 2% 生命', mods: { regen: 0.02 }
   }
 };
+
+// 牌位：A1 最低、A8 最高（對應崩鐵貨幣戰爭的職級感）
+export const RANKS = [
+  { id: 'A1', name: '見習投資人', min: 0 },
+  { id: 'A2', name: '初級經紀人', min: 100 },
+  { id: 'A3', name: '資深分析師', min: 250 },
+  { id: 'A4', name: '基金經理', min: 450 },
+  { id: 'A5', name: '投資總監', min: 700 },
+  { id: 'A6', name: '合夥人', min: 1000 },
+  { id: 'A7', name: '財富造物主', min: 1400 },
+  { id: 'A8', name: '財富造物主・30', min: 1900 }
+];
+
+export function rankForScore(score) {
+  const s = Math.max(0, Math.floor(Number(score) || 0));
+  let idx = 0;
+  for (let i = 0; i < RANKS.length; i++) if (s >= RANKS[i].min) idx = i;
+  const rank = RANKS[idx];
+  const next = RANKS[idx + 1] || null;
+  return {
+    id: rank.id,
+    name: rank.name,
+    index: idx + 1,
+    score: s,
+    min: rank.min,
+    nextMin: next ? next.min : null,
+    nextName: next ? next.name : null,
+    progress: next ? Math.min(1, (s - rank.min) / Math.max(1, next.min - rank.min)) : 1
+  };
+}
+
+// 多人名次 → 分數變化。總人數 2~8。
+export function placementDelta(placement, total) {
+  const n = Math.max(2, total);
+  if (n === 2) return placement === 1 ? 50 : -15;
+  if (placement === 1) return 60;
+  if (placement <= Math.ceil(n / 2)) return 25;
+  if (placement === n) return -30;
+  return -15;
+}
 
 export const UNIT_MAP = Object.fromEntries(UNITS.map((u) => [u.id, u]));
 export const ITEM_LIST = Object.values(ITEMS);

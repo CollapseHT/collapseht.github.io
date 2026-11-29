@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>星穹貨幣戰爭・連線對弈 | CollapseHT</title>
-  <meta name="description" content="星穹貨幣戰爭・連線對弈：1v1 即時自走棋。招募角色、湊羈絆、升星、投資理財，和朋友在線上一決勝負。" />
+  <meta name="description" content="星穹貨幣戰爭・連線對弈：2～8 人即時自走棋。招募角色、湊羈絆、升星、投資理財，和朋友在線上一決勝負。" />
   <meta name="author" content="CollapseHT" />
   <meta name="theme-color" content="#120e26" />
   <meta name="color-scheme" content="dark" />
@@ -12,7 +12,7 @@
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="子彈の貓窩" />
   <meta property="og:title" content="星穹貨幣戰爭・連線對弈" />
-  <meta property="og:description" content="1v1 即時自走棋：招募、升星、羈絆、站位、投資，和朋友連線對戰。" />
+  <meta property="og:description" content="2～8 人即時自走棋：招募、升星、羈絆、站位、投資，和朋友連線對戰。" />
   <meta property="og:url" content="https://collapseht.org/games/currency-war/" />
   <meta property="og:image" content="https://collapseht.org/images/og-cover.png?v=2" />
   <meta property="og:locale" content="zh_TW" />
@@ -23,7 +23,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600;700&display=swap" />
-  <link rel="stylesheet" href="game.css?v=1.1.0" />
+  <link rel="stylesheet" href="game.css?v=1.2.0" />
   <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -31,7 +31,7 @@
       "name": "星穹貨幣戰爭・連線對弈",
       "url": "https://collapseht.org/games/currency-war/",
       "image": "https://collapseht.org/images/og-cover.png?v=2",
-      "description": "1v1 即時自走棋：招募角色、升星、羈絆、站位與投資理財，和朋友連線對戰。非官方粉絲創作。",
+      "description": "2～8 人即時自走棋：招募角色、升星、羈絆、站位與投資理財，和朋友連線對戰。非官方粉絲創作。",
       "applicationCategory": "Game",
       "operatingSystem": "Web",
       "inLanguage": "zh-Hant-TW",
@@ -67,8 +67,18 @@
           <p class="hero-sub">「壞賬清算模擬器」連線對弈版</p>
           <p class="hero-desc">
             招募員工、湊齊羈絆、合成三星，靠利息與連勝滾出財富雪球。<br />
-            30 秒一手，和另一名開拓者即時對弈，看誰先讓對手的資產歸零。
+            45 秒一手，2～8 名開拓者即時對弈，看誰先讓其他人的資產歸零。
           </p>
+        </div>
+
+        <div id="rankCard" class="rank-card" hidden>
+          <span class="rank-badge" id="rankBadge">A1</span>
+          <div class="rank-info">
+            <b id="rankName">見習投資人</b>
+            <span id="rankScore">0 分</span>
+          </div>
+          <div class="rank-progress"><div id="rankProgress"></div></div>
+          <button id="leaderboardBtn" class="btn btn-ghost btn-sm" type="button">🏆 排行榜</button>
         </div>
 
         <div class="lobby-actions">
@@ -98,8 +108,8 @@
           </div>
           <div class="feature">
             <div class="feature-icon">⚔️</div>
-            <h3>即時連線對弈</h3>
-            <p>兩人同房、即時同步。準備好就開打，戰鬥自動演算，比的是陣容與經濟。</p>
+            <h3>2～8 人即時對弈</h3>
+            <p>多人同房、即時同步。第 1、2 回合先打獎勵關卡，準備好就開打，戰鬥自動演算。</p>
           </div>
         </div>
 
@@ -111,7 +121,7 @@
         <div class="room-card">
           <div class="room-head">
             <div>
-              <div class="eyebrow">私人房間</div>
+              <div class="eyebrow">私人房間 · <span id="roomCapacity">1/8</span></div>
               <div class="room-code" id="roomCode">----</div>
             </div>
             <div class="room-actions">
@@ -121,7 +131,7 @@
           </div>
           <div class="room-players" id="roomPlayers"></div>
           <div class="room-foot">
-            <p class="room-tip" id="roomTip">把房號或邀請連結傳給朋友，兩人都按下準備就會開始。</p>
+            <p class="room-tip" id="roomTip">把房號或邀請連結傳給朋友，2～8 人都按下準備就會開始。</p>
             <div class="room-buttons">
               <button id="readyBtnRoom" class="btn btn-gold">準備</button>
               <button id="startBtnRoom" class="btn btn-ghost" hidden>房主開始</button>
@@ -141,18 +151,14 @@
           <div class="hud-player me">
             <div class="hud-avatar">🐾</div>
             <div class="hud-main">
-              <div class="hud-line"><b id="myName">你</b><span class="hud-level" id="myLevel">Lv.3</span></div>
+              <div class="hud-line"><b id="myName">你</b><span class="hud-rank" id="myRankBadge">A1</span><span class="hud-level" id="myLevel">Lv.3</span></div>
               <div class="hpbar"><div class="hpbar-fill" id="myHpFill"></div><span id="myHpText">100 / 100</span></div>
-              <div class="hud-res">
-                <span class="res gold">💰 <b id="myGold">8</b></span>
-                <span class="res" id="myStreak">—</span>
-                <span class="res xp">EXP <b id="myXp">0/6</b></span>
-              </div>
+              <div class="hud-res" id="myHudStatus"><span class="res" id="myStatus">準備中</span></div>
             </div>
           </div>
           <div class="hud-center">
             <div class="round-label" id="roundLabel">第 1 回合</div>
-            <div class="timer" id="timer"><span id="timerText">30</span><small>秒</small></div>
+            <div class="timer" id="timer"><span id="timerText">45</span><small>秒</small></div>
             <div class="phase-label" id="phaseLabel">準備階段</div>
             <button id="surrenderBtn" class="surrender-btn" type="button">投降</button>
           </div>
@@ -169,6 +175,18 @@
           </div>
         </div>
 
+        <div class="resource-strip" id="resourceStrip">
+          <span class="rs-item gold">💰 <b id="resGold">8</b></span>
+          <span class="rs-item">Lv.<b id="resLevel">3</b></span>
+          <div class="rs-xp"><div id="resXpFill"></div><span id="resXpText">0/6</span></div>
+          <span class="rs-item" id="resStreak">—</span>
+          <span class="rs-item">上場 <b id="resBoard">0/3</b></span>
+          <span class="rs-item" id="resAlive">存活 2/2</span>
+          <span class="rs-item rank" id="resRank">A1</span>
+        </div>
+        <div class="roster" id="roster"></div>
+        <div class="eliminated-banner" id="eliminatedBanner" hidden>你已被淘汰，等待其他玩家結束對局…</div>
+
         <div class="game-grid">
           <aside class="rail rail-left">
             <div class="panel-title">羈絆 <span class="panel-sub">上場角色不重複計算</span></div>
@@ -177,7 +195,7 @@
 
           <div class="board-wrap">
             <div class="side-head">
-              <span class="side-tag opp">對手陣容</span>
+              <span class="side-tag opp" id="oppBoardLabel">對手陣容</span>
               <span id="oppBoardCount" class="side-count">0 名</span>
             </div>
             <div id="oppBoard" class="board opp" aria-label="對手棋盤"></div>
@@ -192,7 +210,7 @@
           </div>
 
           <aside class="rail rail-right">
-            <div class="panel-title">裝備 <span class="panel-sub" id="itemCount">0</span></div>
+            <div class="panel-title">裝備 <span class="panel-sub" id="itemCount">點擊後選角色</span></div>
             <div id="itemBench" class="item-bench"></div>
             <div class="panel-title">角色詳情</div>
             <div id="detailPanel" class="detail-panel"><p class="muted">點擊角色查看數值、羈絆與裝備。</p></div>
@@ -214,8 +232,11 @@
           </div>
           <div id="shop" class="shop" aria-label="商店"></div>
           <div class="shop-ready">
+            <div id="sellZone" class="sell-zone" data-sell-zone>
+              <span class="sell-icon">🗑️</span><span>拖曳角色<br />到此賣出</span>
+            </div>
             <button id="readyBtn" class="btn btn-gold btn-ready">完成準備</button>
-            <div class="ready-hint" id="readyHint">兩人都準備好就開打</div>
+            <div class="ready-hint" id="readyHint">所有人準備好就開打</div>
           </div>
         </div>
       </section>
@@ -259,6 +280,6 @@
   <div id="toastRoot" class="toast-root" aria-live="polite"></div>
   <div id="tip" class="tip" hidden></div>
 
-  <script type="module" src="js/app.js?v=1.1.0"></script>
+  <script type="module" src="js/app.js?v=1.2.0"></script>
 </body>
 </html>

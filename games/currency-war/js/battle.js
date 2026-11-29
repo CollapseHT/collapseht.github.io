@@ -49,6 +49,7 @@ export class Battle {
   play(msg, ctx) {
     this.hide();
     this.ctx = ctx;
+    this.mode = ctx.mode || 'pvp';
     this.msg = msg;
     this.events = msg.events || [];
     this.eventIndex = 0;
@@ -63,7 +64,7 @@ export class Battle {
     this.myNameEl.textContent = ctx.myName || '你';
     this.oppNameEl.textContent = ctx.oppName || '對手';
     this.myHpEl.textContent = `❤️ ${ctx.myHp ?? GAME.startHp}`;
-    this.oppHpEl.textContent = `❤️ ${ctx.oppHp ?? GAME.startHp}`;
+    this.oppHpEl.textContent = this.mode === 'pve' ? '🎁 獎勵關卡' : `❤️ ${ctx.oppHp ?? GAME.startHp}`;
     this.resultEl.hidden = true;
     this.banner.hidden = true;
     this.overlay.hidden = false;
@@ -306,15 +307,20 @@ export class Battle {
     else if (res.winner && res.winner !== 'draw') outcome = 'loss';
 
     this.titleEl.className = `result-title ${outcome}`;
-    this.titleEl.textContent = outcome === 'win' ? '勝　利' : outcome === 'loss' ? '敗　北' : '平　手';
-    this.subEl.textContent = outcome === 'win' ? '對手的員工全數離場' : outcome === 'loss' ? '你的員工全數離場' : '雙方戰至力竭';
+    if (this.mode === 'pve') {
+      this.titleEl.textContent = outcome === 'win' ? '關卡通過' : outcome === 'loss' ? '挑戰失敗' : '平　手';
+      this.subEl.textContent = outcome === 'win' ? '壞賬清算體已被擊退，領取獎勵！' : '雖然失敗，仍可獲得安慰獎勵。';
+    } else {
+      this.titleEl.textContent = outcome === 'win' ? '勝　利' : outcome === 'loss' ? '敗　北' : '平　手';
+      this.subEl.textContent = outcome === 'win' ? '對手的員工全數離場' : outcome === 'loss' ? '你的員工全數離場' : '雙方戰至力竭';
+    }
     this.statsEl.innerHTML = `
       <div><b>${myAlive ?? 0}</b>我方存活</div>
-      <div><b>${oppAlive ?? 0}</b>對手存活</div>
+      <div><b>${oppAlive ?? 0}</b>${this.mode === 'pve' ? '關卡敵人' : '對手存活'}</div>
       <div><b>${res.duration ?? 0}s</b>戰鬥時長</div>
       <div><b>${res.timeout ? '超時' : '擊破'}</b>判定</div>
     `;
-    this.waitEl.textContent = '等待對手與下一回合…';
+    this.waitEl.textContent = this.mode === 'pve' ? '結算獎勵中…' : '等待其他玩家與下一回合…';
     this.resultEl.hidden = false;
     if (!this.doneSent) {
       this.doneSent = true;
