@@ -310,10 +310,11 @@ function openAuthModal(mode = 'login') {
       <label>帳號（3-20 位英數字／底線）<input id="authRegUser" autocomplete="username" maxlength="20" /></label>
       <label>密碼（至少 6 位）<input id="authRegPass" type="password" autocomplete="new-password" maxlength="72" /></label>
       <label>遊戲顯示名稱<input id="authRegName" maxlength="12" value="${escapeHtml(S.nickname || '開拓者')}" /></label>
+      <label>驗證碼（向站長索取）<input id="authRegInvite" maxlength="20" autocomplete="off" placeholder="XXXX-XXXX" /></label>
       <div class="auth-error" id="authRegError"></div>
       <button class="btn btn-gold" id="authRegSubmit" type="submit">註冊</button>
     </form>
-    <p class="auth-note">登入後牌位、排行榜與對戰紀錄會保存；不登入則以遊客模式遊玩，結束後不保存任何紀錄。</p>
+    <p class="auth-note">註冊需要站長提供的驗證碼，一組只能用一次。沒有驗證碼可以先以遊客模式遊玩；遊客不會保存牌位、排行榜與對戰紀錄。</p>
     <div class="modal-actions"><button class="btn btn-ghost" data-close type="button">取消</button></div>
   `);
   const showTab = (tab) => {
@@ -352,7 +353,8 @@ function openAuthModal(mode = 'login') {
       const j = await authRequest('/api/auth/register', {
         username: $('#authRegUser').value,
         password: $('#authRegPass').value,
-        name: $('#authRegName').value
+        name: $('#authRegName').value,
+        invite: $('#authRegInvite').value
       });
       applyAuth(j);
       closeModal();
