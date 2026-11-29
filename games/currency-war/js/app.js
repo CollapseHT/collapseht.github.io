@@ -308,13 +308,13 @@ function openAuthModal(mode = 'login') {
     </form>
     <form id="authRegisterForm" class="auth-form" ${mode === 'register' ? '' : 'hidden'}>
       <label>帳號（3-20 位英數字／底線）<input id="authRegUser" autocomplete="username" maxlength="20" /></label>
-      <label>密碼（至少 6 位）<input id="authRegPass" type="password" autocomplete="new-password" maxlength="72" /></label>
+      <label>密碼（8-72 位）<input id="authRegPass" type="password" autocomplete="new-password" maxlength="72" /></label>
       <label>遊戲顯示名稱<input id="authRegName" maxlength="12" value="${escapeHtml(S.nickname || '開拓者')}" /></label>
       <label>驗證碼（向站長索取）<input id="authRegInvite" maxlength="20" autocomplete="off" placeholder="XXXX-XXXX" /></label>
       <div class="auth-error" id="authRegError"></div>
       <button class="btn btn-gold" id="authRegSubmit" type="submit">註冊</button>
     </form>
-    <p class="auth-note">註冊需要站長提供的驗證碼，一組只能用一次。沒有驗證碼可以先以遊客模式遊玩；遊客不會保存牌位、排行榜與對戰紀錄。</p>
+    <p class="auth-note" id="authNote">登入後牌位、排行榜與對戰紀錄會保存；還沒有帳號請切到「註冊」，註冊需要站長發的邀請碼。</p>
     <div class="modal-actions"><button class="btn btn-ghost" data-close type="button">取消</button></div>
   `);
   const showTab = (tab) => {
@@ -322,7 +322,11 @@ function openAuthModal(mode = 'login') {
     $('#authTabRegister').classList.toggle('on', tab === 'register');
     $('#authLoginForm').hidden = tab !== 'login';
     $('#authRegisterForm').hidden = tab !== 'register';
+    $('#authNote').textContent = tab === 'login'
+      ? '登入後牌位、排行榜與對戰紀錄會保存；還沒有帳號請切到「註冊」，註冊需要站長發的邀請碼。'
+      : '註冊需要站長提供的驗證碼，一組只能用一次。沒有驗證碼可以先以遊客模式遊玩；遊客不會保存牌位、排行榜與對戰紀錄。';
   };
+  showTab(mode);
   $('#authTabLogin').addEventListener('click', () => showTab('login'));
   $('#authTabRegister').addEventListener('click', () => showTab('register'));
 
@@ -556,7 +560,15 @@ function onMessage(msg) {
     case 'gameover': onGameover(msg); break;
     case 'matchStart': onMatchStart(); break;
     case 'notice': toast(msg.msg || '', ''); addLog(msg.msg || '', ''); break;
-    case 'error': toast(msg.msg || '操作失敗', 'err'); break;
+    case 'error': {
+      const text = msg.msg || '操作失敗';
+      if (text.includes('停用')) {
+        clearAuth(false);
+        S.intentionalClose = true;
+      }
+      toast(text, 'err');
+      break;
+    }
     case 'pong': break;
     default: break;
   }

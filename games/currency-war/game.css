@@ -191,13 +191,22 @@ main { flex: 1; }
 }
 .field { display: flex; flex-direction: column; gap: 7px; text-align: left; flex: 1; max-width: 230px; }
 .field span { font-size: 0.72rem; color: var(--muted); font-weight: 700; letter-spacing: 0.08em; }
-input[type='text'], input:not([type]) {
+input[type='text'], input[type='password'], input[type='email'], input[type='number'], input[type='search'], input:not([type]) {
   background: rgba(10, 7, 24, 0.7); border: 1px solid var(--line-strong);
   color: var(--text); border-radius: 12px; padding: 12px 14px;
   font-family: inherit; font-size: 0.95rem; font-weight: 600; outline: none;
   transition: border-color 0.2s, box-shadow 0.2s; width: 100%;
 }
 input:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(255, 193, 77, 0.14); }
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--text);
+  -webkit-box-shadow: 0 0 0 1000px rgba(12, 8, 28, 0.98) inset;
+  box-shadow: 0 0 0 1000px rgba(12, 8, 28, 0.98) inset;
+  caret-color: var(--text);
+  transition: background-color 9999s ease-in-out 0s;
+}
 .lobby-buttons { display: flex; flex-direction: column; gap: 10px; flex: 1.2; }
 .join-row { display: flex; gap: 8px; }
 .join-row input { text-transform: uppercase; letter-spacing: 0.16em; font-size: 0.85rem; }
