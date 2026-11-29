@@ -377,6 +377,19 @@ async function logout() {
 
 async function openProfile() {
   if (!S.user) return openAuthModal('login');
+  // 先刷新一次，避免剛結束對局時個人檔案顯示舊戰績
+  try {
+    const meRes = await fetch(`${httpBase()}/api/auth/me`, {
+      headers: { authorization: `Bearer ${S.authToken}` },
+      cache: 'no-store'
+    });
+    const me = await meRes.json();
+    if (meRes.ok && me.ok) {
+      S.user = me.user;
+      S.rank = me;
+      renderAuth();
+    }
+  } catch { /* ignore */ }
   const r = S.rank?.rank;
   openModal(`
     <button class="close-x" data-close type="button">✕</button>
