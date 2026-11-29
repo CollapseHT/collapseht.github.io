@@ -34,14 +34,16 @@ const S = {
   battle: null,
   nickname: '',
   pid: null,
-  rank: null
+  rank: null,
+  authToken: null,
+  user: null
 };
 
 const battle = new Battle();
 S.battle = battle;
 
 // ═══════════════════════════════ 初始化 ═══════════════════════════════
-function init() {
+async function init() {
   const params = new URLSearchParams(location.search);
   const room = normalizeRoomCode(params.get('room'));
   S.nickname = localStorage.getItem('cw_name') || '';
@@ -52,8 +54,8 @@ function init() {
   bindGlobal();
   bindLobby();
   bindGame();
-  fetchRank();
   requestAnimationFrame(timerLoop);
+  await loadAuth();
 
   if (room && room.length >= 4) {
     if (!S.nickname) S.nickname = '開拓者';
@@ -107,9 +109,13 @@ function bindLobby() {
   $('#readyBtnRoom').addEventListener('click', () => send({ t: 'ready' }));
   $('#startBtnRoom').addEventListener('click', () => send({ t: 'start' }));
   $('#leaderboardBtn').addEventListener('click', openLeaderboard);
+  $('#loginBtn').addEventListener('click', () => openAuthModal('login'));
+  $('#profileBtn').addEventListener('click', openProfile);
+  $('#logoutBtn').addEventListener('click', logout);
 }
 
 function readNickname() {
+  if (S.user) return S.user.name;
   const v = ($('#nicknameInput').value || '').trim().slice(0, 12);
   if (v) { localStorage.setItem('cw_name', v); return v; }
   const fallback = localStorage.getItem('cw_name') || '開拓者';
@@ -135,47 +141,111 @@ function httpBase() {
   return b.replace(/^wss:\/\//i, 'https://').replace(/^ws:\/\//i, 'http://');
 }
 
-async function fetchRank() {
-  if (!S.pid) return;
+async function loadAuth() {
+  S.authToken = localStorage.getItem('cw_auth') || '';
+  if (!S.authToken) { S.user = null; S.rank = null; renderAuth(); return; }
   try {
-    const res = await fetch(`${httpBase()}/api/rank?pid=${encodeURIComponent(S.pid)}`, { cache: 'no-store' });
-    if (!res.ok) return;
+    const res = await fetch(`${httpBase()}/api/auth/me`, {
+      headers: { authorization: `Bearer ${S.authToken}` },
+      cache: 'no-store'
+    });
     const j = await res.json();
-    if (j && j.rank) {
+    if (res.ok && j.ok) {
+      S.user = j.user;
       S.rank = j;
-      renderRank();
+      renderAuth();
+    } else {
+      clearAuth(false);
     }
-  } catch { /* 離線時不影響遊戲 */ }
+  } catch {
+    renderAuth();
+  }
 }
 
-function renderRank() {
-  const r = S.rank?.rank;
-  if (!r) return;
+function applyAuth(j) {
+  if (j.token) {
+    S.authToken = j.token;
+    try { localStorage.setItem('cw_auth', j.token); } catch { /* ignore */ }
+  }
+  S.user = j.user;
+  S.rank = j;
+  renderAuth();
+  toast(`已登入：${j.user.name}`, 'ok');
+}
+
+function clearAuth(showToast = false) {
+  S.authToken = null;
+  S.user = null;
+  S.rank = null;
+  try { localStorage.removeItem('cw_auth'); } catch { /* ignore */ }
+  renderAuth();
+  if (showToast) toast('已登出', 'ok');
+}
+
+function renderAuth() {
+  const account = !!S.user;
   const card = $('#rankCard');
-  if (card) card.hidden = false;
-  $('#rankBadge').textContent = r.id;
-  $('#rankName').textContent = r.name;
-  $('#rankScore').textContent = r.nextMin
-    ? `${r.score} 分 · 下一階 ${r.nextMin}`
-    : `${r.score} 分 · 頂階`;
-  $('#rankProgress').style.width = `${Math.round((r.progress || 0) * 100)}%`;
+  if (!card) return;
+  card.classList.toggle('guest', !account);
+  card.classList.toggle('account', account);
+  $('#rankGuest').hidden = account;
+  $('#rankBadge').hidden = !account;
+  $('#rankInfo').hidden = !account;
+  $('#loginBtn').hidden = account;
+  $('#profileBtn').hidden = !account;
+  $('#logoutBtn').hidden = !account;
+  const nameInput = $('#nicknameInput');
+  if (account) {
+    const r = S.rank?.rank;
+    if (r) {
+      $('#rankBadge').textContent = r.id;
+      $('#rankName').textContent = r.name;
+      $('#rankScore').textContent = r.nextMin
+        ? `${S.rank.score} 分 · 下一階 ${r.nextMin}`
+        : `${S.rank.score} 分 · 頂階`;
+      $('#rankProgress').style.width = `${Math.round((r.progress || 0) * 100)}%`;
+    }
+    if (nameInput) { nameInput.value = S.user.name; nameInput.disabled = true; }
+  } else {
+    if (nameInput) nameInput.disabled = false;
+    $('#rankProgress').style.width = '0%';
+  }
+  const rankId = account ? (S.rank?.rank?.id || 'A1') : '遊客';
   const strip = $('#resRank');
-  if (strip) strip.textContent = r.id;
+  if (strip) strip.textContent = rankId;
   const badge = $('#myRankBadge');
-  if (badge) badge.textContent = r.id;
+  if (badge) badge.textContent = rankId;
   updateGameoverRankLine();
 }
 
 function updateGameoverRankLine() {
   const line = $('#gameoverRankLine');
-  if (!line || !S.rank) return;
-  const r = S.rank.rank;
+  if (!line) return;
   const delta = Number(line.dataset.delta || 0);
+  if (!S.user) {
+    line.innerHTML = '🎭 遊客模式：本局不保存牌位與對戰紀錄。想留下成績請先登入。';
+    return;
+  }
+  if (!S.rank) { line.textContent = '牌位結算中…'; return; }
+  const r = S.rank.rank;
   const cls = delta >= 0 ? 'delta-up' : 'delta-down';
   const sign = delta >= 0 ? '+' : '';
-  line.innerHTML = `牌位 <b>${r.id} ${escapeHtml(r.name)}</b> · ${r.score} 分
+  line.innerHTML = `牌位 <b>${r.id} ${escapeHtml(r.name)}</b> · ${S.rank.score} 分
     <span class="${cls}">（本局 ${sign}${delta}）</span>
     ${r.nextMin ? ` · 下一階 ${r.nextMin} 分` : ' · 已達頂階'}`;
+}
+
+async function refreshMe() {
+  if (!S.authToken) return;
+  try {
+    const res = await fetch(`${httpBase()}/api/auth/me`, {
+      headers: { authorization: `Bearer ${S.authToken}` },
+      cache: 'no-store'
+    });
+    const j = await res.json();
+    if (res.ok && j.ok) { S.user = j.user; S.rank = j; renderAuth(); }
+    else if (res.status === 401) clearAuth(false);
+  } catch { /* ignore */ }
 }
 
 async function openLeaderboard() {
@@ -210,6 +280,144 @@ async function openLeaderboard() {
   }
 }
 
+// ─────────────────────────────── 登入 / 註冊 / 個人檔案 ───────────────────────────────
+async function authRequest(path, body) {
+  const res = await fetch(`${httpBase()}${path}`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  const j = await res.json().catch(() => ({}));
+  if (!res.ok || !j.ok) throw new Error(j.error || '請求失敗');
+  return j;
+}
+
+function openAuthModal(mode = 'login') {
+  openModal(`
+    <button class="close-x" data-close type="button">✕</button>
+    <h2>👤 登入 / 註冊</h2>
+    <div class="auth-tabs">
+      <button id="authTabLogin" type="button" class="${mode === 'login' ? 'on' : ''}">登入</button>
+      <button id="authTabRegister" type="button" class="${mode === 'register' ? 'on' : ''}">註冊</button>
+    </div>
+    <form id="authLoginForm" class="auth-form" ${mode === 'login' ? '' : 'hidden'}>
+      <label>帳號<input id="authLoginUser" autocomplete="username" maxlength="20" /></label>
+      <label>密碼<input id="authLoginPass" type="password" autocomplete="current-password" maxlength="72" /></label>
+      <div class="auth-error" id="authLoginError"></div>
+      <button class="btn btn-gold" id="authLoginSubmit" type="submit">登入</button>
+    </form>
+    <form id="authRegisterForm" class="auth-form" ${mode === 'register' ? '' : 'hidden'}>
+      <label>帳號（3-20 位英數字／底線）<input id="authRegUser" autocomplete="username" maxlength="20" /></label>
+      <label>密碼（至少 6 位）<input id="authRegPass" type="password" autocomplete="new-password" maxlength="72" /></label>
+      <label>遊戲顯示名稱<input id="authRegName" maxlength="12" value="${escapeHtml(S.nickname || '開拓者')}" /></label>
+      <div class="auth-error" id="authRegError"></div>
+      <button class="btn btn-gold" id="authRegSubmit" type="submit">註冊</button>
+    </form>
+    <p class="auth-note">登入後牌位、排行榜與對戰紀錄會保存；不登入則以遊客模式遊玩，結束後不保存任何紀錄。</p>
+    <div class="modal-actions"><button class="btn btn-ghost" data-close type="button">取消</button></div>
+  `);
+  const showTab = (tab) => {
+    $('#authTabLogin').classList.toggle('on', tab === 'login');
+    $('#authTabRegister').classList.toggle('on', tab === 'register');
+    $('#authLoginForm').hidden = tab !== 'login';
+    $('#authRegisterForm').hidden = tab !== 'register';
+  };
+  $('#authTabLogin').addEventListener('click', () => showTab('login'));
+  $('#authTabRegister').addEventListener('click', () => showTab('register'));
+
+  $('#authLoginForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = $('#authLoginSubmit');
+    $('#authLoginError').textContent = '';
+    btn.disabled = true;
+    try {
+      const j = await authRequest('/api/auth/login', {
+        username: $('#authLoginUser').value,
+        password: $('#authLoginPass').value
+      });
+      applyAuth(j);
+      closeModal();
+    } catch (err) {
+      $('#authLoginError').textContent = err.message;
+    } finally {
+      btn.disabled = false;
+    }
+  });
+  $('#authRegisterForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = $('#authRegSubmit');
+    $('#authRegError').textContent = '';
+    btn.disabled = true;
+    try {
+      const j = await authRequest('/api/auth/register', {
+        username: $('#authRegUser').value,
+        password: $('#authRegPass').value,
+        name: $('#authRegName').value
+      });
+      applyAuth(j);
+      closeModal();
+    } catch (err) {
+      $('#authRegError').textContent = err.message;
+    } finally {
+      btn.disabled = false;
+    }
+  });
+}
+
+async function logout() {
+  if (!S.authToken) return clearAuth();
+  try {
+    await fetch(`${httpBase()}/api/auth/logout`, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${S.authToken}` }
+    });
+  } catch { /* ignore */ }
+  clearAuth(true);
+}
+
+async function openProfile() {
+  if (!S.user) return openAuthModal('login');
+  const r = S.rank?.rank;
+  openModal(`
+    <button class="close-x" data-close type="button">✕</button>
+    <h2>👤 個人檔案</h2>
+    <div class="profile-summary">
+      <span class="rank-badge">${r?.id || 'A1'}</span>
+      <div>
+        <b>${escapeHtml(S.user.name)}</b>
+        <span>@${escapeHtml(S.user.username)} · ${r?.name || ''} · ${S.rank?.score || 0} 分</span>
+        <span>戰績 ${S.rank?.wins || 0} 勝 / ${S.rank?.losses || 0} 敗 · ${S.rank?.matches || 0} 場</span>
+      </div>
+    </div>
+    <h3>最近對戰</h3>
+    <div id="profileHistory"><p class="muted">載入中…</p></div>
+    <div class="modal-actions"><button class="btn btn-gold" data-close type="button">關閉</button></div>
+  `);
+  try {
+    const res = await fetch(`${httpBase()}/api/history`, {
+      headers: { authorization: `Bearer ${S.authToken}` },
+      cache: 'no-store'
+    });
+    const j = await res.json();
+    const rows = j.rows || [];
+    if (!rows.length) {
+      $('#profileHistory').innerHTML = '<p class="muted">還沒有對戰紀錄。</p>';
+      return;
+    }
+    $('#profileHistory').innerHTML = `
+      <table class="score-table">
+        <thead><tr><th>名次</th><th>分數</th><th>時間</th></tr></thead>
+        <tbody>${rows.map((x) => `<tr>
+          <td>#${x.placement} / ${x.total}</td>
+          <td class="${Number(x.delta) >= 0 ? 'delta-up' : 'delta-down'}">${Number(x.delta) >= 0 ? '+' : ''}${x.delta}</td>
+          <td>${new Date(Number(x.finished_at)).toLocaleString('zh-TW', { hour12: false })}</td>
+        </tr>`).join('')}</tbody>
+      </table>`;
+  } catch {
+    $('#profileHistory').innerHTML = '<p class="muted">讀取失敗。</p>';
+  }
+}
+
 // ═══════════════════════════════ 連線 ═══════════════════════════════
 async function joinRoom(code) {
   if (S.socket) { S.intentionalClose = true; S.socket.close(); }
@@ -238,9 +446,10 @@ function openSocket(code) {
     onOpen: () => {
       S.socket.send({
         t: 'join',
-        name: S.nickname || localStorage.getItem('cw_name') || '開拓者',
+        name: readNickname(),
         token: S.token,
-        pid: S.pid
+        pid: S.pid,
+        authToken: S.authToken
       });
     },
     onMessage: onMessage,
@@ -280,9 +489,10 @@ function attemptReconnect() {
       onOpen: () => {
         S.socket.send({
           t: 'join',
-          name: S.nickname || localStorage.getItem('cw_name') || '開拓者',
+          name: readNickname(),
           token: S.token,
-          pid: S.pid
+          pid: S.pid,
+          authToken: S.authToken
         });
       },
       onMessage: (msg) => { S.reconnecting = false; S.reconnectAttempt = 0; onMessage(msg); },
@@ -315,6 +525,13 @@ function onMessage(msg) {
       S.reconnectAttempt = 0;
       if (S.roomCode) localStorage.setItem(`cw_token_${S.roomCode}`, msg.token);
       setConn('online', '已連線');
+      if (msg.guest && S.user) {
+        toast('登入已過期，已改為遊客模式（本局不保存）', 'err');
+        clearAuth(false);
+      } else if (!msg.guest && msg.name && S.user) {
+        S.user.name = msg.name;
+        renderAuth();
+      }
       if (msg.reconnect) toast('已重新連線', 'ok');
       break;
     }
@@ -360,7 +577,7 @@ function onState(st) {
     } else {
       showGameoverFromState();
     }
-    setTimeout(fetchRank, 1200);
+    setTimeout(refreshMe, 1200);
   }
   if (st.phase === 'prep' || st.phase === 'starting') {
     S.pendingResult = null;
@@ -522,7 +739,7 @@ function renderGame() {
   const opp = st.opp;
   const isPve = st.matchup?.type === 'pve';
   $('#myName').textContent = me.name;
-  $('#myRankBadge').textContent = S.rank?.rank?.id || '—';
+  $('#myRankBadge').textContent = S.user ? (S.rank?.rank?.id || 'A1') : '遊客';
   $('#myLevel').textContent = `Lv.${me.level}`;
   $('#oppName').textContent = isPve ? '🎁 獎勵關卡' : (opp?.name || '等待對手');
   $('#oppLevel').textContent = isPve ? 'PvE' : `Lv.${opp?.level ?? '-'}`;
@@ -543,7 +760,7 @@ function renderGame() {
   $('#resStreak').textContent = fmtStreak(me.streak);
   $('#resBoard').textContent = `${me.boardCount}/${me.level}`;
   $('#resAlive').textContent = `存活 ${st.aliveCount ?? st.players.length}/${st.players.length}`;
-  $('#resRank').textContent = S.rank?.rank?.id || '—';
+  $('#resRank').textContent = S.user ? (S.rank?.rank?.id || 'A1') : '遊客';
   $('#oppStreak').textContent = isPve ? '通過拿獎勵' : fmtStreak(opp?.streak ?? 0);
   $('#oppConn').textContent = isPve ? '獎勵關卡' : (opp ? (opp.connected ? '連線中' : '斷線') : '—');
   $('#roundLabel').textContent = st.phase === 'starting' ? '即將開始' : `第 ${Math.max(1, st.round)} 回合`;
@@ -589,7 +806,7 @@ function renderGame() {
     ? '觀戰中'
     : me.ready
       ? (readyOthers >= others.filter((p) => p.connected).length ? '所有人都準備好了！' : `等待其他玩家…（${readyOthers}/${others.filter((p) => p.connected).length}）`)
-      : (readyOthers > 0 ? `已有 ${readyOthers} 人準備` : '所有人準備好就開打');
+      : (readyOthers > 0 ? `已有 ${readyOthers} 人準備，倒數中` : '按完成準備開始 45 秒倒數');
   $('#xpBtn').disabled = !canAct || me.level >= GAME.maxLevel || me.gold < GAME.xpBuyCost;
   $('#rerollBtn').disabled = !canAct || me.gold < GAME.rerollCost;
   $('#lockBtn').disabled = !canAct;
@@ -958,6 +1175,13 @@ function timerLoop() {
     phaseLabel.textContent = '戰鬥演出中';
     return;
   }
+  if (st.phase === 'prep' && !st.deadline) {
+    timer.classList.remove('urgent');
+    text.textContent = '—';
+    timer.querySelector('small').textContent = '';
+    phaseLabel.textContent = '等待準備';
+    return;
+  }
   if (!st.deadline || st.phase === 'lobby' || st.phase === 'over' || st.phase === 'result') {
     timer.classList.remove('urgent');
     text.textContent = st.phase === 'over' ? '—' : '·';
@@ -1017,10 +1241,11 @@ function openHelp() {
     <p>這是一個 2～8 人即時自走棋。同房玩家各自經營「壞賬清算模擬器」，用金幣招募員工、湊羈絆、升星，戰鬥全自動演算。</p>
     <h3>回合流程</h3>
     <ul>
-      <li><b>準備 45 秒：</b>買角色、刷新商店、買經驗、排陣容。所有人按完成準備會立即開打。</li>
+      <li><b>準備階段：</b>一開始不倒數，可以慢慢買角色、排陣容。第一個人按下完成準備才開始 45 秒倒數；若有人取消準備，還有人準備就重新倒數 45 秒，沒人準備則取消倒數。全員準備會立即開打。</li>
       <li><b>獎勵關卡：</b>第 1、2、6、10、14、18 回合是 PvE 壞賬清算體，不會扣生命，還會給金幣／經驗／裝備，落後者有額外補助。</li>
       <li><b>戰鬥：</b>系統隨機配對，2 人以上就會有不同對手；單數時一人打獎勵關卡。生命歸零淘汰，最後存活者獲勝。</li>
-      <li><b>牌位：</b>依名次獲得 A1～A8 分數，排行榜可看前 20 名。</li>
+      <li><b>牌位：</b>登入後依名次獲得 A1～A8 分數，排行榜可看前 20 名，個人檔案可看最近對戰。</li>
+      <li><b>帳號／遊客：</b>登入後牌位、排行榜與對戰紀錄會保存；只輸入名字的遊客可以正常遊玩，但結束後不保存任何紀錄。</li>
     </ul>
     <h3>經濟</h3>
     <ul>
@@ -1164,7 +1389,7 @@ function showGameover(msg) {
     </div>
   `, { wide: true, sticky: true });
   updateGameoverRankLine();
-  setTimeout(fetchRank, 900);
+  setTimeout(refreshMe, 900);
   $('#toLobbyBtn').addEventListener('click', () => {
     send({ t: 'leave' });
     S.intentionalClose = true;

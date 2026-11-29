@@ -725,6 +725,37 @@ input:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(255, 193, 77
 .rank-progress { flex: 1; height: 7px; border-radius: 999px; background: rgba(0, 0, 0, 0.35); overflow: hidden; border: 1px solid var(--line); }
 .rank-progress div { height: 100%; width: 0; background: linear-gradient(90deg, var(--gold), var(--pink)); transition: width 0.5s; }
 .rank-card .btn { flex: none; }
+.rank-guest { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; }
+.rank-guest .guest-icon { font-size: 1.3rem; }
+.rank-guest b { display: block; font-size: 0.82rem; }
+.rank-guest span { display: block; font-size: 0.64rem; color: var(--muted); }
+.rank-card.guest .rank-badge,
+.rank-card.guest .rank-info,
+.rank-card.guest .rank-progress { display: none; }
+.rank-card.guest .rank-guest { display: flex; }
+.rank-card.account .rank-guest { display: none; }
+.rank-card.account .rank-badge,
+.rank-card.account .rank-info,
+.rank-card.account .rank-progress { display: flex; }
+.rank-card.account .rank-progress { display: block; }
+
+/* 登入 / 註冊 */
+.auth-tabs { display: flex; gap: 6px; margin-bottom: 14px; }
+.auth-tabs button {
+  flex: 1; padding: 8px; border-radius: 10px; border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.04); color: var(--muted);
+  font-family: inherit; font-weight: 700; font-size: 0.78rem; cursor: pointer;
+}
+.auth-tabs button.on { color: #2a1700; background: var(--gold); border-color: var(--gold); }
+.auth-form { display: flex; flex-direction: column; gap: 9px; }
+.auth-form label { display: flex; flex-direction: column; gap: 4px; font-size: 0.68rem; color: var(--muted); font-weight: 700; }
+.auth-form input { font-size: 0.9rem; }
+.auth-error { min-height: 1.1em; margin: 4px 0; font-size: 0.7rem; color: var(--red); }
+.auth-note { font-size: 0.66rem; color: var(--muted-2); line-height: 1.5; }
+.profile-summary { display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 12px; background: rgba(255, 193, 77, 0.08); border: 1px solid rgba(255, 193, 77, 0.25); margin-bottom: 12px; }
+.profile-summary .rank-badge { width: 48px; height: 48px; font-size: 1rem; }
+.profile-summary b { display: block; font-size: 0.9rem; }
+.profile-summary span { font-size: 0.7rem; color: var(--muted); }
 .hud-rank {
   font-size: 0.58rem; font-weight: 700; color: #2a1700;
   background: var(--gold); border-radius: 6px; padding: 1px 5px;
