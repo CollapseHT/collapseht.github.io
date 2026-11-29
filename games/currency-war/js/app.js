@@ -414,7 +414,7 @@ function openPoolGuide() {
         <div class="pc-name"><span>${u.emoji}</span>${escapeHtml(u.name)}</div>
         <div class="pc-traits">${traitChips(u)}</div>
         <div class="pc-stats">生命 ${u.stats.hp} · 攻擊 ${u.stats.atk} · 防禦 ${u.stats.def} · 速度 ${u.stats.spd}</div>
-        <div class="pc-skill"><b>${escapeHtml(u.ultName)}</b><br>${escapeHtml(u.skill)}</div>
+        <div class="pc-skill"><b>終結技：${escapeHtml(u.ultName)}</b><br><b>${escapeHtml(u.skillName || '—')}</b> · <b>${escapeHtml(u.talentName || '—')}</b><br>${escapeHtml(u.skill)}</div>
       </div>`).join('');
   };
   $('#poolSearch').addEventListener('input', render);
@@ -1137,7 +1137,9 @@ function detailHtml() {
     </div>
     <div class="du-traits">${def.traits.map((t) => `<span>${TRAITS[t].icon} ${TRAITS[t].name}</span>`).join('')}</div>
     <div class="du-skill">站位賦能：${posText}</div>
+    <div class="du-skill">戰技 <b>${def.skillName || '—'}</b> · 天賦 <b>${def.talentName || '—'}</b></div>
     <div class="du-skill">終結技 <b>${def.ultName}</b>：${def.skill}</div>
+    <div class="du-skill">天賦：${def.talent || '—'}</div>
     <div class="du-items">${itemRows}</div>
     <div class="du-skill" style="color:var(--muted-2);font-size:.62rem">賣出：按下方按鈕，或把角色拖到商店／垃圾桶。</div>
     <div class="du-actions">
@@ -1673,6 +1675,7 @@ function buildTip(target) {
       <div style="margin-top:6px">生命 <b>${stats.maxHp}</b> · 攻擊 <b>${stats.atk}</b> · 防禦 <b>${stats.def}</b> · 速度 <b>${stats.spd}</b></div>
       <div style="margin-top:3px;color:var(--muted-2)">賦能：${posState}</div>
       ${itemText}
+      <div style="margin-top:4px;color:var(--muted-2)"><b>終：${def.ultName || '—'}</b> · <b>${def.skillName || '—'}</b> · <b>${def.talentName || '—'}</b></div>
       <div style="margin-top:4px;color:var(--muted-2)">${def.skill}</div>
       ${kind === 'shop' ? `<div style="margin-top:4px;color:var(--gold)">購買價格 ${def.cost} 💰</div>` : ''}`;
   }

@@ -1,6 +1,7 @@
 // 星穹貨幣戰爭・連線對弈 — 共用遊戲資料
 // 角色 / 羈絆 / 裝備 / 經濟常數。伺服器與前端共用同一份定義。
 // 本作是粉絲創作，非官方遊戲；角色名稱與世界觀屬於米哈遊。
+import { KITS } from './kits.js';
 
 export const GAME = {
   version: '2.0.0',
@@ -721,6 +722,38 @@ function rosterUnit(def, index) {
   };
 }
 export const UNITS = ROSTER.map(rosterUnit);
+for (const unit of UNITS) {
+  const kit = KITS[unit.id];
+  if (!kit) continue;
+  if (kit.stats) unit.stats = { ...kit.stats };
+  if (kit.element) unit.element = kit.element;
+  if (kit.ult) unit.ult = kit.ult;
+  if (kit.ultName) unit.ultName = kit.ultName;
+  if (kit.skillName) unit.skillName = kit.skillName;
+  if (kit.talentName) unit.talentName = kit.talentName;
+  if (kit.skillDesc) unit.skill = kit.skillDesc;
+  if (kit.talentDesc) unit.talent = kit.talentDesc;
+  unit.mods = kit.mods || {};
+}
+// 資料庫沒有帕姆王與無名開拓者的角色卡，補上本作可用的技能名稱。
+const specialKits = {
+  trailblazer: {
+    skillName: '歡愉開拓者', ultName: '無名笑語', talentName: '終結技連播',
+    skill: '對敵方全體造成傷害，並使隊友獲得額外終結技。',
+    talent: '施放終結技後獲得充能，使最新目標成為人氣主播。',
+    mods: { energy: 10, erudition: 1 }
+  },
+  pam: {
+    skillName: '列車長巡視', ultName: '帕姆王出擊', talentName: '開拓之力',
+    skill: '對敵方全體造成傷害，並提升全隊攻擊力。',
+    talent: '開拓銀軌成員越多，帕姆王的增益越高。',
+    mods: { shield: 0.05, atk: 1.05 }
+  }
+};
+for (const unit of UNITS) {
+  const sk = specialKits[unit.id];
+  if (sk) Object.assign(unit, sk);
+}
 
 export const ITEMS = {
   starblade: {

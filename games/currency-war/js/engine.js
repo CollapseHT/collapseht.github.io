@@ -525,6 +525,26 @@ function applyTraits(fighters, traits, enemyFighters) {
   const tGuard = tier('guard');
 
   for (const f of fighters) {
+    // 角色專屬面板／被動（由 StarRailRes 與角色技能推導）
+    const mods = UNIT_MAP[f.unitId]?.mods || {};
+    if (mods.hp) { f.maxHp = Math.round(f.maxHp * mods.hp); }
+    if (mods.atk) { f.atk = Math.round(f.atk * mods.atk); }
+    if (mods.def) { f.def = Math.round(f.def * mods.def); }
+    if (mods.spd) { f.spd *= mods.spd; }
+    if (mods.crit) f.crit += mods.crit;
+    if (mods.critDmg) f.critDmg += mods.critDmg;
+    if (mods.follow) {
+      f.followChance = Math.max(f.followChance, mods.follow);
+      f.followMult = Math.max(f.followMult, 0.55);
+    }
+    if (mods.shield) f.startShield += mods.shield;
+    if (mods.regen) f.regen += mods.regen;
+    if (mods.energy) f.startEnergy += mods.energy;
+    if (mods.counter) f.counter = Math.max(f.counter, mods.counter);
+    if (mods.defIgnore) f.defIgnore = Math.max(f.defIgnore, mods.defIgnore);
+    if (mods.erudition) f.eruditionTier = Math.max(f.eruditionTier, mods.erudition);
+    if (mods.summon) f.startEnergy += Math.round(20 * mods.summon);
+
     // 陣營
     if (tMoon) {
       f.startEnergy += tMoon >= 2 ? 30 : 15;
