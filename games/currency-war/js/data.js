@@ -573,6 +573,44 @@ Object.assign(TRAITS, {
   aha: { name: '幻樂之主', icon: '🎭', color: '#ff9ed2', group: 'exclusive', thresholds: [1], desc: ['星神‧阿哈專屬：攻擊與終結技傷害大幅提升'] }
 });
 
+// 原版 S2 羈絆觸發人數（幻月遊戲採「經驗／唱名」規則；願力規則為 3/5/7/9）
+const BOND_COUNTS = {
+  moon: [3, 5, 7, 10],
+  garden: [3, 5, 7, 10],
+  fleet: [2, 4, 6, 9],
+  rail: [2, 4, 6, 8, 10],
+  guild: [2],
+  cloudfive: [2, 3, 4, 5],
+  hunter: [2, 3, 5, 7],
+  hotel: [2, 3, 4],
+  dream: [2, 3, 4, 5],
+  traveler: [1, 2, 3, 4, 5, 6, 7, 8],
+  giant: [2, 3, 4, 5, 6],
+  band: [1, 4],
+  combo: [2, 4, 6, 8],
+  followup: [3, 5, 7, 10],
+  dot: [3, 5, 7, 9],
+  aoe: [2, 4, 6, 8],
+  break: [2, 4, 6, 8],
+  elation: [3, 5, 6, 8],
+  counter: [2, 4, 6],
+  summon: [2, 4, 6, 8],
+  energy: [2, 4, 6],
+  heal: [2, 4, 6],
+  guard: [2, 3],
+  clara: [1], dhil: [1], jademaster: [1], firewalker: [1], rangerlord: [1], aha: [1]
+};
+for (const [id, counts] of Object.entries(BOND_COUNTS)) {
+  const trait = TRAITS[id];
+  if (!trait) continue;
+  const old = trait.desc || [];
+  trait.thresholds = counts;
+  trait.desc = counts.map((n, i) => old[Math.min(i, old.length - 1)] || old[0] || '羈絆效果提升');
+}
+TRAITS.guild.starTiers = [1, 2, 3, 4, 5, 6];
+TRAITS.guild.desc = ['2 名以上啟動；每有 1 名三星千星商會成員提升一階（1/2/3/4/5/6）'];
+TRAITS.moon.desc[3] = `${TRAITS.moon.desc[3]}（願力規則為 3/5/7/9）`;
+
 const ROSTER = [
   { id: 'welt', name: '瓦爾特', cost: 1, pos: 'flex', traits: ['rail', 'aoe'], emoji: '🕳️', element: 'imaginary' },
   { id: 'topaz', name: '托帕', cost: 1, pos: 'flex', traits: ['guild', 'followup'], emoji: '🐷', element: 'fire' },

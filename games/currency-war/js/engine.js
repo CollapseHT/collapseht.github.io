@@ -329,6 +329,7 @@ export function activeTraits(player) {
     if (!def) continue;
     for (const t of def.traits) counts[t] = (counts[t] || 0) + 1;
   }
+  const guildStars = player.board.filter((u) => u && u.star >= 3 && UNIT_MAP[u.unitId]?.traits.includes('guild')).length;
   return Object.entries(counts)
     .map(([id, count]) => ({
       id,
@@ -338,8 +339,13 @@ export function activeTraits(player) {
       group: TRAITS[id].group || 'path',
       thresholds: TRAITS[id].thresholds,
       count,
-      tier: traitTier(id, count),
-      next: TRAITS[id].thresholds.find((n) => count < n) || null
+      starTier: id === 'guild' ? guildStars : 0,
+      tier: id === 'guild'
+        ? (count >= 2 ? Math.max(1, Math.min(6, guildStars)) : 0)
+        : traitTier(id, count),
+      next: id === 'guild'
+        ? (count < 2 ? 2 : null)
+        : TRAITS[id].thresholds.find((n) => count < n) || null
     }))
     .sort((a, b) => b.tier - a.tier || b.count - a.count || a.id.localeCompare(b.id));
 }
@@ -442,6 +448,7 @@ function makeFighters(player, side) {
   player.board.forEach((u, idx) => {
     if (!u) return;
     const def = UNIT_MAP[u.unitId];
+    if (!def) return;
     const s = unitStats(u, { onBoard: true, slot: idx });
     const scale = Math.max(0.1, Number(player.pveScale) || 1);
     list.push({
@@ -589,6 +596,28 @@ function applyTraits(fighters, traits, enemyFighters) {
     if (tEnergy) f.startEnergy += tEnergy >= 2 ? 35 : 20;
     if (tHeal) f.regen += tHeal >= 2 ? 0.02 : 0.01;
     if (tGuard) f.startShield += tGuard >= 2 ? 0.18 : 0.10;
+
+    // 超過 T2 的階級繼續成長（讓原版 3/5/7/10 等門檻有實際差異）
+    const ex = (tier, per) => Math.max(0, (tier || 0) - 2) * per;
+    if (tMoon) { f.startEnergy += ex(tMoon, 5); f.atk = Math.round(f.atk * (1 + ex(tMoon, 0.04))); }
+    if (tGarden) { f.maxHp = Math.round(f.maxHp * (1 + ex(tGarden, 0.04))); f.atk = Math.round(f.atk * (1 + ex(tGarden, 0.03))); }
+    if (tFleet) { f.def = Math.round(f.def * (1 + ex(tFleet, 0.1))); f.startShield += ex(tFleet, 0.03); }
+    if (tRail) { f.maxHp = Math.round(f.maxHp * (1 + ex(tRail, 0.04))); f.ultPower += ex(tRail, 0.05); }
+    if (tGuild) { f.atk = Math.round(f.atk * (1 + ex(tGuild, 0.03))); f.critDmg += ex(tGuild, 0.05); }
+    if (tHunter) f.atk = Math.round(f.atk * (1 + ex(tHunter, 0.05)));
+    if (tHotel) { f.maxHp = Math.round(f.maxHp * (1 + ex(tHotel, 0.05))); f.atk = Math.round(f.atk * (1 + ex(tHotel, 0.03))); }
+    if (tDream) { f.crit += ex(tDream, 0.04); f.critDmg += ex(tDream, 0.04); }
+    if (tTraveler) { f.maxHp = Math.round(f.maxHp * (1 + ex(tTraveler, 0.03))); f.atk = Math.round(f.atk * (1 + ex(tTraveler, 0.03))); }
+    if (tGiant) { f.def = Math.round(f.def * (1 + ex(tGiant, 0.05))); f.startShield += ex(tGiant, 0.03); }
+    if (tCombo) { f.spd *= 1 + ex(tCombo, 0.05); f.followChance = Math.min(0.7, f.followChance + ex(tCombo, 0.04)); }
+    if (tFollowup) f.followChance = Math.min(0.7, f.followChance + ex(tFollowup, 0.04));
+    if (tBreak) { f.defIgnore = Math.min(0.7, f.defIgnore + ex(tBreak, 0.06)); f.lowHpBonus = Math.min(0.5, f.lowHpBonus + ex(tBreak, 0.04)); }
+    if (tElation) f.followChance = Math.min(0.7, f.followChance + ex(tElation, 0.05));
+    if (tCounter) { f.counter = Math.min(0.5, f.counter + ex(tCounter, 0.05)); f.startShield += ex(tCounter, 0.02); }
+    if (tSummon) { f.startEnergy += ex(tSummon, 5); f.atk = Math.round(f.atk * (1 + ex(tSummon, 0.03))); }
+    if (tEnergy) f.startEnergy += ex(tEnergy, 8);
+    if (tHeal) f.regen += ex(tHeal, 0.005);
+    if (tGuard) f.startShield += ex(tGuard, 0.04);
 
     // 專屬羈絆：只作用在持有該羈絆的角色
     const own = new Set(UNIT_MAP[f.unitId]?.traits || []);
@@ -801,8 +830,8 @@ export function simulateCombat(playerA, playerB, seed = 1) {
     const allies = all.filter((f) => f.side === side && f.alive);
     if (!allies.length) return;
     const avgAtk = allies.reduce((s, f) => s + f.atk, 0) / allies.length;
-    const hits = tier >= 2 ? 3 : 2;
-    const power = tier >= 2 ? 0.8 : 0.5;
+    const hits = Math.min(5, 1 + tier);
+    const power = 0.35 + 0.15 * tier;
     const source = allies[0];
     push({ t: Math.round(t * 100) / 100, k: 'bolt', a: source.uid, n: hits });
     for (let i = 0; i < hits; i++) {
@@ -829,7 +858,7 @@ export function simulateCombat(playerA, playerB, seed = 1) {
       const poisonTick = (team, tier) => {
         for (const f of team) {
           if (!f.alive) continue;
-          const dmg = Math.max(1, Math.round(f.maxHp * (tier >= 2 ? 0.02 : 0.01)));
+          const dmg = Math.max(1, Math.round(f.maxHp * (0.005 + 0.005 * tier)));
           f.hp -= dmg;
           f.energy = Math.min(100, f.energy + 3);
           push({ t: Math.round(t * 100) / 100, k: 'hit', a: null, b: f.uid, d: dmg, c: 0, sh: 0, x: 'dot' });
@@ -852,7 +881,7 @@ export function simulateCombat(playerA, playerB, seed = 1) {
       const tierB = traitsB.find((x) => x.id === 'cloudfive')?.tier || 0;
       if (tierA) castXianzhou('A', tierA);
       if (tierB) castXianzhou('B', tierB);
-      nextXianzhou += tierA >= 2 || tierB >= 2 ? 3.2 : 3.5;
+      nextXianzhou += Math.max(2.4, 3.6 - Math.max(tierA, tierB) * 0.2);
     }
 
     // 普攻
@@ -888,7 +917,8 @@ export function simulateCombat(playerA, playerB, seed = 1) {
         if (enemies.length) {
           push({ t: Math.round(t * 100) / 100, k: 'erudition', a: f.uid });
           for (const target of enemies) {
-            const { dmg } = computeDamage(f, target, f.eruditionTier >= 2 ? 1.5 : 0.9, { kind: 'erudition' });
+            const power = f.eruditionTier >= 2 ? 1.5 + (f.eruditionTier - 2) * 0.25 : 0.9;
+            const { dmg } = computeDamage(f, target, power, { kind: 'erudition' });
             damage(target, dmg, f, 'erudition');
           }
         }

@@ -1070,11 +1070,13 @@ function traitListHtml(traits) {
   if (!traits.length) return `<p class="muted" style="font-size:.68rem;color:var(--muted-2)">尚未上場角色。<br>把角色放上棋盤才會計算羈絆。</p>`;
   return traits.map((t) => {
     const tiers = TRAITS[t.id].thresholds;
-    const pips = tiers.map((n) => `<i class="${t.count >= n ? 'on' : ''}"></i>`).join('');
-    return `<div class="trait ${t.tier ? 'active' : 'inactive'} tier-${t.tier}" data-tip="trait" data-trait="${t.id}" data-count="${t.count}">
+    const pips = t.id === 'guild'
+      ? `<i class="on"></i>`
+      : tiers.map((n) => `<i class="${t.count >= n ? 'on' : ''}"></i>`).join('');
+    return `<div class="trait ${t.tier ? 'active' : 'inactive'} tier-${t.tier}" data-tip="trait" data-trait="${t.id}" data-count="${t.count}" data-star="${t.starTier || 0}">
       <span class="t-icon">${t.icon}</span>
       <span class="t-main"><span class="t-name">${t.name}<span class="t-group">${t.group === 'faction' ? '陣營' : t.group === 'exclusive' ? '專屬' : '流派'}</span>${t.tier ? ` <b>T${t.tier}</b>` : ''}</span><span class="t-pips">${pips}</span></span>
-      <span class="t-count">${t.count}/${t.next ?? 'MAX'}</span>
+      <span class="t-count">${t.id === 'guild' ? `${t.count} 名 · 3★${t.starTier || 0}` : `${t.count}/${t.next ?? 'MAX'}`}</span>
     </div>`;
   }).join('');
 }
@@ -1678,7 +1680,10 @@ function buildTip(target) {
     if (!trait) return '';
     const count = Number(target.dataset.count || 0);
     const lines = trait.thresholds.map((n, i) => `<div style="margin-top:3px;${count >= n ? 'color:var(--gold)' : 'color:var(--muted-2)'}">${n} 名：${trait.desc[i]}</div>`).join('');
-    return `<div class="tip-title">${trait.icon} ${trait.name} <span style="color:var(--gold)">${count}</span></div><div style="color:var(--muted-2);font-size:.7rem">${trait.group === 'faction' ? '陣營羈絆' : trait.group === 'exclusive' ? '專屬羈絆' : '流派羈絆'}</div>${lines}`;
+    const guildLine = trait.id === 'guild'
+      ? `<div style="margin-top:3px;color:var(--gold)">三星成員：${Number(target.dataset.star || 0)}/6（每 1 名提高一階）</div>`
+      : '';
+    return `<div class="tip-title">${trait.icon} ${trait.name} <span style="color:var(--gold)">${count}</span></div><div style="color:var(--muted-2);font-size:.7rem">${trait.group === 'faction' ? '陣營羈絆' : trait.group === 'exclusive' ? '專屬羈絆' : '流派羈絆'}</div>${lines}${guildLine}`;
   }
   if (kind === 'item') {
     const id = target.dataset.itemId || (target.dataset.item != null ? S.state?.you?.items?.[target.dataset.item] : null);
