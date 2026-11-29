@@ -161,6 +161,11 @@ export function rollShop(player, pool, rng) {
     pool[u.id] -= 1;
     shop.push(u.id);
   }
+  // 開拓銀軌 6 名以上：有機會在商店遇到帕姆王
+  if (rail && rail.tier >= 3 && !allUnits(player).some((u) => u.unitId === 'pam') && rng() < 0.25) {
+    const idx = shop.findIndex((id) => id && UNIT_MAP[id]?.cost === 5);
+    shop[idx >= 0 ? idx : 0] = 'pam';
+  }
   player.shop = shop;
 }
 
