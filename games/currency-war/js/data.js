@@ -2,6 +2,7 @@
 // 角色 / 羈絆 / 裝備 / 經濟常數。伺服器與前端共用同一份定義。
 // 本作是粉絲創作，非官方遊戲；角色名稱與世界觀屬於米哈遊。
 import { KITS } from './kits.js';
+import { CW_KITS } from './cw-kits.js';
 
 export const GAME = {
   version: '2.0.0',
@@ -734,6 +735,40 @@ for (const unit of UNITS) {
   if (kit.skillDesc) unit.skill = kit.skillDesc;
   if (kit.talentDesc) unit.talent = kit.talentDesc;
   unit.mods = kit.mods || {};
+}
+// 用 CW 頁面的生命／前後台／速度成長曲線，套在角色原始 1★ 數值上。
+// 這樣 1★ 仍保留角色間的數值差異，2★／3★ 則改用 CW 的成長曲線。
+for (const unit of UNITS) {
+  const cw = CW_KITS[unit.id];
+  if (!cw?.raw) continue;
+  const raw = cw.raw;
+  const get = (arr, i) => Number(arr?.[Math.min(i, arr.length - 1)] ?? 0);
+  const capLife = (v) => Math.min(120, Math.max(0, Number(v) || 0));
+  const base = unit.stats;
+  const life0 = capLife(get(raw.life, 0));
+  const power0 = Math.max(get(raw.front, 0), get(raw.back, 0), 60);
+  const speed0 = Math.max(0, get(raw.speed, 0));
+  const stars = [base];
+  for (let i = 1; i < 3; i++) {
+    const life = capLife(get(raw.life, i));
+    const power = Math.max(get(raw.front, i), get(raw.back, i), 60);
+    const speed = Math.max(0, get(raw.speed, i));
+    const prev = stars[stars.length - 1];
+    const next = {
+      hp: Math.round(base.hp * Math.min(1.8, (1 + life / 100) / (1 + life0 / 100))),
+      atk: Math.round(base.atk * Math.min(2.2, power / power0)),
+      def: Math.round(base.def * Math.min(2.2, power / power0)),
+      spd: Math.min(1, Math.round(base.spd * Math.min(1.5, (0.8 + speed / 100) / (0.8 + speed0 / 100)) * 1000) / 1000)
+    };
+    stars.push({
+      hp: Math.max(prev.hp, next.hp),
+      atk: Math.max(prev.atk, next.atk),
+      def: Math.max(prev.def, next.def),
+      spd: Math.max(prev.spd, next.spd)
+    });
+  }
+  unit.cwStars = stars;
+  unit.cwRaw = raw;
 }
 // 資料庫沒有帕姆王與無名開拓者的角色卡，補上本作可用的技能名稱。
 const specialKits = {

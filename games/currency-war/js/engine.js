@@ -361,11 +361,12 @@ export function unitStats(unit, opts = {}) {
   const hpMul = Math.pow(STAR_MULT.hp, unit.star - 1);
   const atkMul = Math.pow(STAR_MULT.atk, unit.star - 1);
   const defMul = Math.pow(STAR_MULT.def, unit.star - 1);
+  const cw = def.cwStars?.[Math.min(2, Math.max(0, (unit.star || 1) - 1))];
   const out = {
-    maxHp: Math.round(def.stats.hp * hpMul),
-    atk: Math.round(def.stats.atk * atkMul),
-    def: Math.round(def.stats.def * defMul),
-    spd: def.stats.spd,
+    maxHp: Math.round(cw ? cw.hp : def.stats.hp * hpMul),
+    atk: Math.round(cw ? cw.atk : def.stats.atk * atkMul),
+    def: Math.round(cw ? cw.def : def.stats.def * defMul),
+    spd: cw ? cw.spd : def.stats.spd,
     crit: 0.05,
     critDmg: 0.5,
     lifesteal: 0,
