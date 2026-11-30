@@ -374,8 +374,7 @@ function openPoolGuide() {
   const traitChips = (u) => u.traits.map((id) => {
     const tr = TRAITS[id];
     if (!tr) return '';
-    const counts = id === 'guild' ? '2+ · 3★1-6' : (tr.thresholds || []).join('/');
-    return `<span class="pc-trait ${tr.group}">${tr.icon} ${escapeHtml(tr.name)} <em>${counts}</em></span>`;
+    return `<span class="pc-trait ${tr.group}">${tr.icon} ${escapeHtml(tr.name)}</span>`;
   }).join('');
   openModal(`
     <button class="close-x" data-close type="button">✕</button>
@@ -407,18 +406,17 @@ function openPoolGuide() {
     });
     $('#poolCount').textContent = `${rows.length} / ${UNITS.length} 名`;
     $('#poolGrid').innerHTML = rows.map((u) => `
-      <div class="pool-card">
-        <div class="pc-head">
+      <button class="pool-card compact" data-pool-unit="${u.id}" type="button">
+        <span class="pc-head">
           <span class="pc-cost" style="--c:${COST_COLOR[u.cost] || '#ffc14d'}">${u.cost} 費</span>
           <span class="pc-pos">${posLabel(u.pos)}</span>
           ${u.special ? '<span class="pc-special">特殊</span>' : ''}
-        </div>
-        <div class="pc-name"><span>${u.emoji}</span>${escapeHtml(u.name)}</div>
-        <div class="pc-traits">${traitChips(u)}</div>
-        <div class="pc-stats">生命 ${u.stats.hp} · 攻擊 ${u.stats.atk} · 防禦 ${u.stats.def} · 速度 ${u.stats.spd}</div>
-        <div class="pc-growth">${u.cwRaw ? `${u.cwRaw.estimated ? 'CW 估算成長' : 'CW 成長'}：生命 ${u.cwRaw.life.join('/')}% · 前後台 ${u.cwRaw.front.join('/')} · 速度 ${u.cwRaw.speed.join('/')}%` : '2/3★ 沿用一般星級倍率'}</div>
-        <div class="pc-skill"><b>終結技：${escapeHtml(u.ultName)}</b><br><b>${escapeHtml(u.basicName || '—')}</b> · <b>${escapeHtml(u.skillName || '—')}</b> · <b>${escapeHtml(u.talentName || '—')}</b><br>${escapeHtml(u.skill)}</div>
-      </div>`).join('');
+        </span>
+        <span class="pc-name"><span>${u.emoji}</span>${escapeHtml(u.name)}</span>
+        <span class="pc-traits">${traitChips(u)}</span>
+        <span class="pc-open">查看技能與數值 →</span>
+      </button>`).join('');
+    $$('[data-pool-unit]').forEach((btn) => btn.addEventListener('click', () => openPoolUnit(btn.dataset.poolUnit)));
   };
   $('#poolSearch').addEventListener('input', render);
   $$('.pool-cost').forEach((btn) => btn.addEventListener('click', () => {
@@ -427,6 +425,42 @@ function openPoolGuide() {
     render();
   }));
   render();
+}
+
+function openPoolUnit(id) {
+  const u = UNITS.find((x) => x.id === id);
+  if (!u) return;
+  const posLabel = (pos) => pos === 'front' ? '前台' : pos === 'back' ? '後台' : '前後皆可';
+  const traits = u.traits.map((tid) => {
+    const tr = TRAITS[tid];
+    if (!tr) return '';
+    const counts = tid === 'guild' ? '2 名以上 · 3★1/2/3/4/5/6' : (tr.thresholds || []).join(' / ');
+    const group = tr.group === 'faction' ? '陣營' : tr.group === 'exclusive' ? '專屬' : '流派';
+    return `<div class="pd-trait"><b>${tr.icon} ${escapeHtml(tr.name)}</b><span>${group} · ${counts}</span></div>`;
+  }).join('');
+  const stars = (u.cwStars || [u.stats]).map((s, i) => `<div class="pd-star"><span>${i + 1}★</span><b>${s.hp}</b> / <b>${s.atk}</b> / <b>${s.def}</b> / <b>${s.spd}</b></div>`).join('');
+  const growth = u.cwRaw
+    ? `${u.cwRaw.estimated ? 'CW 估算成長' : 'CW 成長'}：生命 ${u.cwRaw.life.join('/')}% · 前後台 ${u.cwRaw.front.join('/')} · 速度 ${u.cwRaw.speed.join('/')}%`
+    : '2/3★ 沿用一般星級倍率';
+  openModal(`
+    <button class="close-x" data-close type="button">✕</button>
+    <div class="pool-detail-head">
+      <div class="pd-emoji">${u.emoji}</div>
+      <div><h2>${escapeHtml(u.name)}</h2><p>${u.cost} 費 · ${ELEMENTS[u.element]?.name || u.element} · ${posLabel(u.pos)}${u.special ? ' · 特殊角色' : ''}</p></div>
+    </div>
+    <h3>羈絆</h3>
+    <div class="pd-traits">${traits}</div>
+    <h3>數值（生命 / 攻擊 / 防禦 / 速度）</h3>
+    <div class="pd-stars">${stars}</div>
+    <p class="hint">${growth}</p>
+    <h3>技能</h3>
+    <div class="pd-skill"><b>普攻</b><span>${escapeHtml(u.basicName || '—')}</span><p>${escapeHtml(u.basicDesc || '—')}</p></div>
+    <div class="pd-skill"><b>戰技</b><span>${escapeHtml(u.skillName || '—')}</span><p>${escapeHtml(u.skillDesc || '—')}</p></div>
+    <div class="pd-skill"><b>終結技</b><span>${escapeHtml(u.ultName || '—')}</span><p>${escapeHtml(u.skill || '—')}</p></div>
+    <div class="pd-skill"><b>天賦</b><span>${escapeHtml(u.talentName || '—')}</span><p>${escapeHtml(u.talent || '—')}</p></div>
+    <div class="modal-actions"><button class="btn btn-ghost" data-pool-back type="button">← 返回圖鑑</button><button class="btn btn-gold" data-close type="button">關閉</button></div>
+  `, { wide: true });
+  for (const btn of $$('[data-pool-back]')) btn.addEventListener('click', () => openPoolGuide());
 }
 
 // ─────────────────────────────── 登入 / 註冊 / 個人檔案 ───────────────────────────────

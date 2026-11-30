@@ -733,8 +733,9 @@ for (const unit of UNITS) {
   if (kit.basicDesc) unit.basicDesc = kit.basicDesc;
   if (kit.ultName) unit.ultName = kit.ultName;
   if (kit.skillName) unit.skillName = kit.skillName;
+  if (kit.skillDesc) unit.skillDesc = kit.skillDesc;
   if (kit.talentName) unit.talentName = kit.talentName;
-  if (kit.skillDesc) unit.skill = kit.skillDesc;
+  if (kit.ultDesc || kit.skillDesc) unit.skill = kit.ultDesc || kit.skillDesc;
   if (kit.talentDesc) unit.talent = kit.talentDesc;
   unit.mods = kit.mods || {};
 }
@@ -806,14 +807,16 @@ const specialKits = {
   trailblazer: {
     element: 'lightning',
     basicName: '此即應援', basicDesc: '對指定敵方單體造成雷屬性傷害。',
-    skillName: '風暴甚是喧囂', ultName: '放心飛，開拓永相隨！', talentName: '英雄一笑，生死難料',
+    skillName: '風暴甚是喧囂', skillDesc: '對敵方全體造成雷屬性傷害，並獲得笑點。',
+    ultName: '放心飛，開拓永相隨！', talentName: '英雄一笑，生死難料',
     skill: '對敵方全體造成雷屬性傷害，並獲得笑點。',
     talent: '施放攻擊後恢復能量並獲得笑點；歡愉隊友獲得加成。',
     mods: { energy: 10, erudition: 1 }
   },
   pam: {
     basicName: '帕姆衝撞', basicDesc: '對指定敵方單體造成物理傷害。',
-    skillName: '列車長巡視', ultName: '帕姆王出擊', talentName: '開拓之力',
+    skillName: '列車長巡視', skillDesc: '對敵方全體造成傷害，並提升全隊攻擊力。',
+    ultName: '帕姆王出擊', talentName: '開拓之力',
     skill: '對敵方全體造成傷害，並提升全隊攻擊力。',
     talent: '開拓銀軌成員越多，帕姆王的增益越高。',
     mods: { shield: 0.05, atk: 1.05 }
