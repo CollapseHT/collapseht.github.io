@@ -49,7 +49,9 @@ async function init() {
   S.nickname = localStorage.getItem('cw_name') || '';
   S.pid = getPid();
   $('#nicknameInput').value = S.nickname;
-  $('#serverInfo').textContent = `伺服器 ${defaultServerBase().replace(/^wss?:\/\//, '')}`;
+  const appScript = document.querySelector('script[src*="app.js"]');
+  const appVersion = appScript ? new URL(appScript.src, location.href).searchParams.get('v') : '';
+  $('#serverInfo').textContent = `顏大哥的逆襲-1${appVersion ? ` · v${appVersion}` : ''}`;
 
   bindGlobal();
   bindLobby();
@@ -116,7 +118,7 @@ function showJoinGate(code) {
 }
 
 function bindGlobal() {
-  $('#helpLink').addEventListener('click', (e) => { e.preventDefault(); openHelp(); });
+  $('#helpLink')?.addEventListener('click', (e) => { e.preventDefault(); openHelp(); });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       if ($('#modalRoot').innerHTML) {
@@ -628,7 +630,7 @@ function onSocketClose(byUs) {
   if (S.intentionalClose || byUs) return;
   setConn('offline', '已斷線');
   if (!S.joined) {
-    toast('無法連線到伺服器', 'err');
+    toast('目前無法連線，請稍後再試', 'err');
     S.roomCode = null;
     syncUrl(null);
     showView('lobby');
@@ -1495,21 +1497,8 @@ function openHelp() {
       <li>賣出角色：拖到商店／垃圾桶，或在右側詳情按「賣出」。</li>
       <li>電腦可直接拖曳；手機用點擊。</li>
     </ul>
-    <h3>連線設定</h3>
-    <p>目前伺服器：<code>${escapeHtml(defaultServerBase())}</code></p>
-    <div class="join-row" style="margin-top:8px">
-      <input id="serverInput" value="${escapeHtml(defaultServerBase())}" spellcheck="false" />
-      <button class="btn btn-ghost btn-sm" id="saveServerBtn" type="button">套用</button>
-    </div>
-    <p style="margin-top:6px;font-size:.68rem">自架伺服器可填 <code>ws://127.0.0.1:8788/ws</code>。套用後重新整理。</p>
     <div class="modal-actions"><button class="btn btn-gold" data-close type="button">知道了</button></div>
   `);
-  $('#saveServerBtn')?.addEventListener('click', () => {
-    const v = $('#serverInput').value.trim();
-    if (!/^wss?:\/\//i.test(v)) return toast('請輸入 ws:// 或 wss:// 位址', 'err');
-    localStorage.setItem('cw_server', v);
-    toast('已儲存，重新整理後生效', 'ok');
-  });
 }
 
 function confirmSurrender() {
