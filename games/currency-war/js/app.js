@@ -998,7 +998,7 @@ function renderGame() {
   moonRow.hidden = st.phase !== 'prep';
   for (const btn of moonRow.querySelectorAll('[data-moon-rule]')) {
     btn.classList.toggle('on', me.moonRule === btn.dataset.moonRule);
-    btn.disabled = !canAct;
+    btn.disabled = !canAct || !!me.moonRuleLocked;
   }
   renderBondShop();
   $('#surrenderBtn').hidden = me.eliminated || st.phase === 'over';

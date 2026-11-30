@@ -189,7 +189,9 @@ function addUnit(player, unitId, star = 1, items = []) {
     const keep = same[0];
     const other = same[1];
     keep.items.push(...other.items, ...items);
-    if (keep.items.length > GAME.itemSlots * 2) keep.items = keep.items.slice(0, GAME.itemSlots * 2);
+    const keepGear = keep.items.filter((id) => !ITEMS[id]?.bond);
+    const keepEmblems = keep.items.filter((id) => ITEMS[id]?.bond);
+    keep.items = [...keepGear.slice(0, GAME.itemSlots * 2), ...keepEmblems];
     removeUnitByUid(player, other.uid);
     keep.star += 1;
     mergePass(player);
@@ -308,9 +310,16 @@ export function mergePass(player) {
       }
     }
   }
-  // 裝備欄上限為 2（升星繼承裝備時可能超量，多的回物品欄）
+  // 裝備欄上限為 2（星徽不佔裝備欄；升星繼承裝備時多的回物品欄）
   for (const u of allUnits(player)) {
-    while (u.items.length > GAME.itemSlots) player.items.push(u.items.pop());
+    const gear = u.items.filter((id) => !ITEMS[id]?.bond);
+    const emblems = u.items.filter((id) => ITEMS[id]?.bond);
+    if (gear.length > GAME.itemSlots) {
+      player.items.push(...gear.slice(GAME.itemSlots));
+      u.items = [...gear.slice(0, GAME.itemSlots), ...emblems];
+    } else {
+      u.items = [...gear, ...emblems];
+    }
   }
 }
 
@@ -465,8 +474,11 @@ export function equipItem(player, itemIndex, uid) {
   if (itemIndex < 0 || itemIndex >= player.items.length) return { ok: false, error: '找不到裝備' };
   const found = findUnit(player, uid);
   if (!found) return { ok: false, error: '找不到角色' };
-  if (found.unit.items.length >= GAME.itemSlots) return { ok: false, error: '裝備欄已滿' };
-  const itemId = player.items.splice(itemIndex, 1)[0];
+  const itemId = player.items[itemIndex];
+  const isEmblem = !!ITEMS[itemId]?.bond;
+  const gearCount = found.unit.items.filter((id) => !ITEMS[id]?.bond).length;
+  if (!isEmblem && gearCount >= GAME.itemSlots) return { ok: false, error: '裝備欄已滿' };
+  player.items.splice(itemIndex, 1);
   found.unit.items.push(itemId);
   return { ok: true, itemId };
 }
@@ -740,6 +752,54 @@ export function simulateCombat(playerA, playerB, seed = 1) {
   const B = makeFighters(playerB, 'B');
   const traitsA = activeTraits(playerA);
   const traitsB = activeTraits(playerB);
+  // 奇獸花園：把奇美拉做成真正的戰鬥單位，而不是只做週期傷害。
+  const spawnBeast = (side, tier, allies) => {
+    const base = allies[0];
+    if (!base) return;
+    allies.push({
+      ...base,
+      uid: `${side}-chimera`,
+      unitId: 'chimera',
+      name: '奇美拉',
+      emoji: '🦄',
+      element: 'quantum',
+      star: 1,
+      side,
+      row: 1,
+      col: GAME.boardCols - 1,
+      maxHp: Math.max(1, Math.round(base.maxHp * 0.45 + 260 + tier * 90)),
+      hp: Math.max(1, Math.round(base.maxHp * 0.45 + 260 + tier * 90)),
+      atk: Math.max(1, Math.round(base.atk * (0.35 + tier * 0.10))),
+      def: Math.max(0, Math.round(base.def * 0.6)),
+      spd: 0.95,
+      crit: 0.05,
+      critDmg: 0.5,
+      lifesteal: 0,
+      startShield: 0,
+      startEnergy: 0,
+      regen: 0,
+      ultPower: 0,
+      posActive: false,
+      items: [],
+      energy: 0,
+      shield: 0,
+      atkTimer: 0.6,
+      atkCount: 0,
+      alive: true,
+      ult: 'blast',
+      counter: 0,
+      cloudfiveTier: 0,
+      poison: 0,
+      followChance: 0,
+      eruditionTier: 0,
+      defIgnore: 0,
+      lowHpBonus: 0
+    });
+  };
+  const gardenA = traitsA.find((t) => t.id === 'garden')?.tier || 0;
+  const gardenB = traitsB.find((t) => t.id === 'garden')?.tier || 0;
+  if (gardenA) spawnBeast('A', gardenA, A);
+  if (gardenB) spawnBeast('B', gardenB, B);
   if (playerA.moonRule === 'chant' && traitsA.some((t) => t.id === 'moon' && t.tier > 0)) {
     A.forEach((f) => { f.startEnergy += 15; });
   }
@@ -847,10 +907,11 @@ export function simulateCombat(playerA, playerB, seed = 1) {
     if (!f.alive || f.energy < 100) return;
     f.energy = 0;
     const power = 1 + f.ultPower;
-    push({ t: Math.round(t * 100) / 100, k: 'ult', a: f.uid, x: UNIT_MAP[f.unitId].ult });
+    const ultType = UNIT_MAP[f.unitId]?.ult || f.ult || 'blast';
+    push({ t: Math.round(t * 100) / 100, k: 'ult', a: f.uid, x: ultType });
     const enemies = aliveEnemies(side);
     const allies = all.filter((x) => x.side === side && x.alive);
-    switch (UNIT_MAP[f.unitId].ult) {
+    switch (ultType) {
       case 'blast': {
         if (!enemies.length) break;
         const t1 = pickTarget(enemies, rng);
@@ -983,15 +1044,6 @@ export function simulateCombat(playerA, playerB, seed = 1) {
         }
       }
       if (poisonA || poisonB) push({ t: Math.round(t * 100) / 100, k: 'dot' });
-    }
-
-    // 奇獸花園：奇美拉週期攻擊
-    if (t >= nextBeast) {
-      const gardenA = traitsA.find((x) => x.id === 'garden')?.tier || 0;
-      const gardenB = traitsB.find((x) => x.id === 'garden')?.tier || 0;
-      if (gardenA) castBeast('A', gardenA);
-      if (gardenB) castBeast('B', gardenB);
-      nextBeast += Math.max(2.8, 4.4 - Math.max(gardenA, gardenB) * 0.3);
     }
 
     // 仙舟神君
