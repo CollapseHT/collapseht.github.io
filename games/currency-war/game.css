@@ -840,6 +840,23 @@ input:-webkit-autofill:focus {
 .pool-card.compact { width: 100%; font: inherit; color: inherit; text-align: left; cursor: pointer; padding: 11px; transition: border-color .15s, background .15s; }
 .pool-card.compact:hover { border-color: var(--gold); background: rgba(255,193,77,.08); }
 .pool-card .pc-open { display: block; margin-top: 6px; font-size: .62rem; color: var(--gold); }
+.bond-guide-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin-top: 12px; }
+.bond-guide-card { border: 1px solid var(--line); border-radius: 12px; padding: 10px; background: rgba(255,255,255,.035); }
+.bg-head { display: flex; align-items: center; gap: 6px; }
+.bg-head .bg-icon { font-size: 1.15rem; }
+.bg-head b { font-size: .9rem; }
+.bg-group { margin-left: auto; font-size: .58rem; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+.bg-group.faction { color: #8fd8ff; } .bg-group.path { color: #ffd76a; } .bg-group.exclusive { color: #ff9ed2; }
+.bg-thresholds { display: flex; gap: 4px; align-items: center; margin: 7px 0; flex-wrap: wrap; }
+.bg-thresholds i { font-style: normal; font-size: .58rem; padding: 1px 5px; border-radius: 4px; background: rgba(255,193,77,.12); color: var(--gold); }
+.bg-thresholds em { font-style: normal; font-size: .55rem; color: var(--muted); }
+.bg-effects { display: grid; gap: 3px; }
+.bg-effect { display: grid; grid-template-columns: 44px 1fr; gap: 5px; font-size: .65rem; line-height: 1.5; }
+.bg-effect b { color: var(--gold); font-weight: 600; }
+.bg-effect span { color: var(--muted); }
+.bg-members { margin-top: 7px; font-size: .6rem; color: var(--muted-2); line-height: 1.6; }
+.bg-members b { color: var(--muted); margin-right: 3px; }
+.bg-members span { display: inline-block; margin-right: 3px; }
 .pool-detail-head { display: flex; align-items: center; gap: 12px; }
 .pool-detail-head h2 { margin: 0 0 3px; }
 .pool-detail-head p { margin: 0; color: var(--muted); }
@@ -874,6 +891,7 @@ input:-webkit-autofill:focus {
 .pool-count { font-size: .68rem; color: var(--muted); margin-left: auto; }
 @media (max-width: 760px) {
   .pool-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bond-guide-grid { grid-template-columns: 1fr; }
   .lobby-tools { justify-content: center; }
 }
 @media (max-width: 460px) { .pool-grid { grid-template-columns: 1fr; } }

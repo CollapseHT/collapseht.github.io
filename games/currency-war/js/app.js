@@ -164,6 +164,7 @@ function bindLobby() {
   $('#rankInfoBtn').addEventListener('click', openRankInfo);
   $('#poolBtn').addEventListener('click', openPoolGuide);
   $('#introBtn').addEventListener('click', () => openIntro());
+  $('#bondGuideBtn').addEventListener('click', openBondGuide);
   $('#loginBtn').addEventListener('click', () => openAuthModal('login'));
   $('#profileBtn').addEventListener('click', openProfile);
   $('#logoutBtn').addEventListener('click', logout);
@@ -1541,6 +1542,63 @@ function closeGameover() {
   S.gameoverShown = false;
 }
 
+function openBondGuide() {
+  const used = [...new Set(UNITS.flatMap((u) => u.traits))];
+  const bonds = used.map((id) => TRAITS[id]).filter(Boolean);
+  const groupName = (g) => g === 'faction' ? '陣營' : g === 'exclusive' ? '專屬' : '流派';
+  const memberNames = (id) => UNITS.filter((u) => u.traits.includes(id)).map((u) => u.name);
+  const groupCount = (g) => bonds.filter((b) => b.group === g).length;
+  openModal(`
+    <button class="close-x" data-close type="button">✕</button>
+    <h2>🔗 羈絆圖鑑</h2>
+    <p>共 <b>${bonds.length}</b> 種羈絆 · <b>${groupCount('faction')}</b> 陣營 · <b>${groupCount('path')}</b> 流派 · <b>${groupCount('exclusive')}</b> 專屬。點選分類或搜尋角色即可查看觸發人數與每階效果。</p>
+    <div class="pool-controls">
+      <input id="bondSearch" placeholder="搜尋羈絆、效果或角色…" autocomplete="off" />
+      <button class="pool-cost on" data-bond-group="all" type="button">全部</button>
+      <button class="pool-cost" data-bond-group="faction" type="button">陣營</button>
+      <button class="pool-cost" data-bond-group="path" type="button">流派</button>
+      <button class="pool-cost" data-bond-group="exclusive" type="button">專屬</button>
+      <span class="pool-count" id="bondCount"></span>
+    </div>
+    <div id="bondGrid" class="bond-guide-grid"></div>
+    <div class="modal-actions"><button class="btn btn-gold" data-close type="button">關閉</button></div>
+  `, { wide: true });
+  let group = 'all';
+  const render = () => {
+    const q = ($('#bondSearch').value || '').trim().toLowerCase();
+    const rows = bonds.filter((b) => {
+      if (group !== 'all' && b.group !== group) return false;
+      if (!q) return true;
+      const id = used.find((x) => TRAITS[x] === b);
+      return [b.name, ...(b.desc || []), ...memberNames(id)].join(' ').toLowerCase().includes(q);
+    });
+    $('#bondCount').textContent = `${rows.length} / ${bonds.length} 種`;
+    $('#bondGrid').innerHTML = rows.map((b) => {
+      const id = used.find((x) => TRAITS[x] === b);
+      const members = memberNames(id);
+      const effects = b.thresholds.map((n, i) => {
+        let label = `${n} 名`;
+        if (id === 'guild') label = '2 名以上';
+        if (id === 'band') label = n === 1 ? '1 名' : '4 名';
+        return `<div class="bg-effect"><b>${label}</b><span>${escapeHtml(b.desc[i] || '效果提升')}</span></div>`;
+      }).join('');
+      return `<div class="bond-guide-card">
+        <div class="bg-head"><span class="bg-icon">${b.icon}</span><b>${escapeHtml(b.name)}</b><span class="bg-group ${b.group}">${groupName(b.group)}</span></div>
+        <div class="bg-thresholds">${b.thresholds.map((n) => `<i>${n}</i>`).join('')}${id === 'guild' ? '<em>3★ 1~6 名升階</em>' : ''}</div>
+        <div class="bg-effects">${effects}</div>
+        <div class="bg-members"><b>成員</b> ${members.map((m) => `<span>${escapeHtml(m)}</span>`).join('')}</div>
+      </div>`;
+    }).join('');
+  };
+  $('#bondSearch').addEventListener('input', render);
+  $$('[data-bond-group]').forEach((btn) => btn.addEventListener('click', () => {
+    group = btn.dataset.bondGroup;
+    $$('[data-bond-group]').forEach((x) => x.classList.toggle('on', x === btn));
+    render();
+  }));
+  render();
+}
+
 function openIntro() {
   localStorage.setItem('cw_intro_seen', '1');
   openModal(`
@@ -1566,7 +1624,7 @@ function maybeShowIntro() {
   if (localStorage.getItem('cw_intro_seen') === '1') return;
   if (new URLSearchParams(location.search).get('room')) return;
   setTimeout(() => {
-    if (!S.state && !S.joined) openIntro();
+    if (!S.state && !S.joined && !$('#modalRoot').innerHTML) openIntro();
   }, 700);
 }
 
