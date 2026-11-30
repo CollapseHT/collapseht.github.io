@@ -826,13 +826,14 @@ function onCombat(msg) {
   const my = S.state.you;
   const opp = S.state.opp;
   const isPve = msg.mode === 'pve';
+  const isClone = msg.mode === 'clone';
   battle.play(msg, {
     mySide: isPve ? 'A' : meSide,
     mode: msg.mode || 'pvp',
     myName: my?.name || '你',
-    oppName: isPve ? (msg.opponent?.name || '獎勵關卡') : (opp?.name || msg.opponent?.name || '對手'),
+    oppName: isPve ? (msg.opponent?.name || '獎勵關卡') : (msg.opponent?.name || opp?.name || '對手'),
     myHp: my?.hp ?? GAME.startHp,
-    oppHp: isPve ? null : (opp?.hp ?? GAME.startHp),
+    oppHp: isPve ? null : isClone ? GAME.startHp : (opp?.hp ?? GAME.startHp),
     reconnect: !!msg.reconnect,
     onDone: () => {
       send({ t: 'combatDone' });
@@ -866,6 +867,19 @@ function showRoundResultToast(msg) {
       const item = msg.item ? '、獲得裝備' : '';
       toast(`獎勵關卡失敗，獲得 ${msg.gold} 金幣${item}${extra}`, '');
       addLog(`第 ${msg.round} 回合：獎勵關卡失敗（+${msg.gold} 金${msg.item ? '、+裝備' : ''}）`, 'loss');
+    }
+    return;
+  }
+  if (msg.mode === 'clone') {
+    if (msg.won === true) {
+      toast(`擊敗 ${msg.opponentName || '分身'}！本尊不會扣血`, 'ok');
+      addLog(`第 ${msg.round} 回合：擊敗 ${msg.opponentName || '分身'}（本尊不扣血）`, 'win');
+    } else if (msg.won === false) {
+      toast(`敗給 ${msg.opponentName || '分身'}，只扣 ${msg.damageTaken} 生命`, 'loss');
+      addLog(`第 ${msg.round} 回合：敗給 ${msg.opponentName || '分身'}（-${msg.damageTaken} 生命）`, 'loss');
+    } else {
+      toast('與分身戰成平手', '');
+      addLog(`第 ${msg.round} 回合：與分身平手`, '');
     }
     return;
   }

@@ -78,7 +78,7 @@ export class Battle {
     this.myNameEl.textContent = ctx.myName || '你';
     this.oppNameEl.textContent = ctx.oppName || '對手';
     this.myHpEl.textContent = `❤️ ${ctx.myHp ?? GAME.startHp}`;
-    this.oppHpEl.textContent = this.mode === 'pve' ? '🎁 獎勵關卡' : `❤️ ${ctx.oppHp ?? GAME.startHp}`;
+    this.oppHpEl.textContent = this.mode === 'pve' ? '🎁 獎勵關卡' : this.mode === 'clone' ? '👥 分身' : `❤️ ${ctx.oppHp ?? GAME.startHp}`;
     this.resultEl.hidden = true;
     this.banner.hidden = true;
     if (this.damageEl) this.damageEl.innerHTML = '';
@@ -338,13 +338,18 @@ export class Battle {
     if (this.mode === 'pve') {
       this.titleEl.textContent = outcome === 'win' ? '關卡通過' : outcome === 'loss' ? '挑戰失敗' : '平　手';
       this.subEl.textContent = outcome === 'win' ? '壞賬清算體已被擊退，領取獎勵！' : '雖然失敗，仍可獲得安慰獎勵。';
+    } else if (this.mode === 'clone') {
+      this.titleEl.textContent = outcome === 'win' ? '勝　利' : outcome === 'loss' ? '敗　北' : '平　手';
+      this.subEl.textContent = outcome === 'win'
+        ? '你擊敗了對手的分身；本尊不會扣血。'
+        : outcome === 'loss' ? '你敗給了對手的分身；只損失一半生命。' : '與分身戰至力竭。';
     } else {
       this.titleEl.textContent = outcome === 'win' ? '勝　利' : outcome === 'loss' ? '敗　北' : '平　手';
       this.subEl.textContent = outcome === 'win' ? '對手的員工全數離場' : outcome === 'loss' ? '你的員工全數離場' : '雙方戰至力竭';
     }
     this.statsEl.innerHTML = `
       <div><b>${myAlive ?? 0}</b>我方存活</div>
-      <div><b>${oppAlive ?? 0}</b>${this.mode === 'pve' ? '關卡敵人' : '對手存活'}</div>
+      <div><b>${oppAlive ?? 0}</b>${this.mode === 'pve' ? '關卡敵人' : this.mode === 'clone' ? '分身存活' : '對手存活'}</div>
       <div><b>${res.duration ?? 0}s</b>戰鬥時長</div>
       <div><b>${res.timeout ? '超時' : '擊破'}</b>判定</div>
     `;
