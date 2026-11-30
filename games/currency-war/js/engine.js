@@ -224,6 +224,37 @@ export function buyFromShop(player, pool, slot, rng = Math.random) {
   return { ok: true, unitId, cost: def.cost };
 }
 
+// 商會／開拓商店：依羈絆產生高費角色報價（由伺服器生成，前端只負責顯示）。
+export function buildBondShop(player, rng = Math.random) {
+  const traits = activeTraits(player);
+  const guild = traits.find((t) => t.id === 'guild');
+  const rail = traits.find((t) => t.id === 'rail');
+  if (!guild && !rail) return [];
+  const owned = new Set(allUnits(player).filter((u) => u.star >= 3).map((u) => u.unitId));
+  const hasPam = allUnits(player).some((u) => u.unitId === 'pam');
+  const candidates = UNITS.filter((u) => !u.special && (u.cost === 4 || u.cost === 5) && !owned.has(u.id));
+  const offers = [];
+  const guildDisc = guild ? Math.min(2, guild.tier) : 0;
+  const railDisc = rail ? Math.min(1, rail.tier) : 0;
+  for (const u of shuffle(candidates, rng).slice(0, 3)) {
+    offers.push({ unitId: u.id, price: Math.max(1, u.cost - guildDisc - railDisc) });
+  }
+  if (rail && rail.tier >= 3 && !hasPam) offers.push({ unitId: 'pam', price: 5 });
+  return offers;
+}
+
+export function buyBondUnit(player, pool, unitId, price) {
+  const def = UNIT_MAP[unitId];
+  if (!def) return { ok: false, error: '找不到角色' };
+  if (player.gold < price) return { ok: false, error: '金幣不足' };
+  if (allUnits(player).some((u) => u.unitId === unitId && u.star >= 3)) return { ok: false, error: '這個角色已經三星' };
+  const benchFull = player.bench.every(Boolean);
+  if (benchFull && !canMergeWithNew(player, unitId, 1)) return { ok: false, error: '板凳已滿' };
+  if (!addUnit(player, unitId)) return { ok: false, error: '板凳已滿' };
+  player.gold -= price;
+  return { ok: true, unitId, price };
+}
+
 function removeUnitByUid(player, uid) {
   for (const zone of ['board', 'bench']) {
     const arr = player[zone];
@@ -709,6 +740,12 @@ export function simulateCombat(playerA, playerB, seed = 1) {
   const B = makeFighters(playerB, 'B');
   const traitsA = activeTraits(playerA);
   const traitsB = activeTraits(playerB);
+  if (playerA.moonRule === 'chant' && traitsA.some((t) => t.id === 'moon' && t.tier > 0)) {
+    A.forEach((f) => { f.startEnergy += 15; });
+  }
+  if (playerB.moonRule === 'chant' && traitsB.some((t) => t.id === 'moon' && t.tier > 0)) {
+    B.forEach((f) => { f.startEnergy += 15; });
+  }
   applyTraits(A, traitsA, B);
   applyTraits(B, traitsB, A);
 

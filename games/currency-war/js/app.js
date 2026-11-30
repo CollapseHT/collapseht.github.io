@@ -990,6 +990,17 @@ function renderGame() {
   $('#lockBtn').disabled = !canAct;
   $('#lockBtn').classList.toggle('on', !!me.shopLocked);
   $('#lockBtn').textContent = me.shopLocked ? '已鎖定' : '鎖定';
+  const bondShopBtn = $('#bondShopBtn');
+  const hasBondShop = (me.traits || []).some((t) => (t.id === 'guild' || t.id === 'rail') && t.tier > 0);
+  bondShopBtn.hidden = !hasBondShop || st.phase !== 'prep';
+  bondShopBtn.disabled = !canAct;
+  const moonRow = $('#moonRuleRow');
+  moonRow.hidden = st.phase !== 'prep';
+  for (const btn of moonRow.querySelectorAll('[data-moon-rule]')) {
+    btn.classList.toggle('on', me.moonRule === btn.dataset.moonRule);
+    btn.disabled = !canAct;
+  }
+  renderBondShop();
   $('#surrenderBtn').hidden = me.eliminated || st.phase === 'over';
 }
 
@@ -1158,6 +1169,10 @@ function bindGame() {
   $('#rerollBtn').addEventListener('click', () => send({ t: 'reroll' }));
   $('#xpBtn').addEventListener('click', () => send({ t: 'xp' }));
   $('#lockBtn').addEventListener('click', () => send({ t: 'lock' }));
+  $('#bondShopBtn').addEventListener('click', () => { S.bondShopOpen = true; send({ t: 'bondShop' }); });
+  for (const btn of document.querySelectorAll('[data-moon-rule]')) {
+    btn.addEventListener('click', () => send({ t: 'moonRule', rule: btn.dataset.moonRule }));
+  }
 
   const view = $('#viewGame');
 
@@ -1412,6 +1427,34 @@ function openModal(html, { wide = false, sticky = false } = {}) {
 function closeModal() {
   $('#modalRoot').innerHTML = '';
   $('#modalRoot').dataset.sticky = '0';
+  S.bondShopOpen = false;
+}
+
+function renderBondShop() {
+  if (!S.bondShopOpen) return;
+  if (!S.state || S.state.phase !== 'prep') { S.bondShopOpen = false; return; }
+  const offers = S.state.you.bondShop || [];
+  const cards = offers.length ? offers.map((offer, index) => {
+    const def = UNIT_MAP[offer.unitId];
+    if (!def) return '';
+    const cant = S.state.you.gold < offer.price;
+    return `<div class="bond-offer">
+      <div class="bo-icon" style="color:${ELEMENTS[def.element].color}">${def.emoji}</div>
+      <div class="bo-name">${escapeHtml(def.name)}</div>
+      <div class="bo-price">${def.cost} 費 · ${offer.price} 💰</div>
+      <button class="btn btn-gold btn-sm" data-bond-buy="${index}" ${cant ? 'disabled' : ''}>購買</button>
+    </div>`;
+  }).join('') : '<p>目前沒有可購買的角色。需要千星商會或開拓銀軌羈絆。</p>';
+  openModal(`
+    <button class="close-x" data-close type="button">✕</button>
+    <h2>🏛️ 商會／開拓商店</h2>
+    <p>千星商會與開拓銀軌的高費員工報價。每次開啟依目前羈絆重新產生。</p>
+    <div class="bond-shop-grid">${cards}</div>
+    <div class="modal-actions"><button class="btn btn-ghost" data-close type="button">關閉</button></div>
+  `, { wide: true });
+  for (const btn of $$('[data-bond-buy]')) {
+    btn.addEventListener('click', () => send({ t: 'bondBuy', index: Number(btn.dataset.bondBuy) }));
+  }
 }
 
 function closeGameover() {

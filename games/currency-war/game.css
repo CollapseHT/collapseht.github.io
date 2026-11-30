@@ -544,6 +544,16 @@ input:-webkit-autofill:focus {
 .xp-track { height: 4px; border-radius: 999px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
 .xp-track div { height: 100%; width: 0; background: linear-gradient(90deg, var(--cyan), var(--purple)); transition: width 0.4s; }
 .shop-actions { display: grid; grid-template-columns: 1fr 1fr 0.8fr; gap: 5px; }
+.moon-rule-row { display: flex; align-items: center; gap: 4px; margin-top: 6px; flex-wrap: wrap; }
+.moon-rule-row span { font-size: .6rem; color: var(--muted); }
+.moon-rule-row button { padding: 3px 7px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255,255,255,.04); color: var(--muted); font: inherit; font-size: .6rem; cursor: pointer; }
+.moon-rule-row button.on { background: var(--gold); border-color: var(--gold); color: #2a1700; }
+.bond-shop-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; margin-top: 12px; }
+.bond-offer { border: 1px solid var(--line); border-radius: 12px; padding: 10px; text-align: center; background: rgba(255,255,255,.04); }
+.bond-offer .bo-icon { font-size: 1.5rem; }
+.bond-offer .bo-name { font-weight: 700; margin: 4px 0; }
+.bond-offer .bo-price { color: var(--gold); font-size: .7rem; margin-bottom: 6px; }
+@media (max-width: 520px) { .bond-shop-grid { grid-template-columns: 1fr; } }
 .odds-line { font-size: 0.56rem; color: var(--muted-2); letter-spacing: 0.02em; }
 .shop { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
 .shop-card {
