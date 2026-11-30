@@ -206,6 +206,17 @@ export class Battle {
         if (token) token.classList.add('dead');
         break;
       }
+      case 'skill': {
+        const unit = this.units.get(ev.a);
+        if (!unit) break;
+        const token = this.tokens.get(ev.a);
+        if (token) {
+          token.classList.add('casting');
+          setTimeout(() => token.classList.remove('casting'), 650);
+        }
+        this.showBanner(`${unit.name}・${ev.n || '戰技'}`);
+        break;
+      }
       case 'ult': {
         const unit = this.units.get(ev.a);
         if (!unit) break;
@@ -368,7 +379,7 @@ export class Battle {
       const dmg = ev.d || 0;
       row.total += dmg;
       if (ev.x === 'ult') row.ult += dmg;
-      else if (['splash', 'follow', 'erudition', 'bolt', 'counter', 'beast'].includes(ev.x)) row.skill += dmg;
+      else if (['splash', 'follow', 'erudition', 'bolt', 'counter', 'beast', 'skill'].includes(ev.x)) row.skill += dmg;
     }
     if (!rows.length) return '';
     const mySide = this.ctx?.mySide || 'A';

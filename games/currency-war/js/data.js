@@ -733,6 +733,7 @@ for (const unit of UNITS) {
   if (kit.basicDesc) unit.basicDesc = kit.basicDesc;
   if (kit.ultName) unit.ultName = kit.ultName;
   if (kit.skillName) unit.skillName = kit.skillName;
+  if (kit.skillType) unit.skillType = kit.skillType;
   if (kit.skillDesc) unit.skillDesc = kit.skillDesc;
   if (kit.talentName) unit.talentName = kit.talentName;
   if (kit.ultDesc || kit.skillDesc) unit.skill = kit.ultDesc || kit.skillDesc;
@@ -807,6 +808,7 @@ const specialKits = {
   trailblazer: {
     element: 'lightning',
     basicName: '此即應援', basicDesc: '對指定敵方單體造成 50% 攻擊力的雷屬性傷害，並恢復 10 點能量。',
+    skillType: 'aoe',
     skillName: '風暴甚是喧囂', skillDesc: '對敵方全體造成 60% 攻擊力的雷屬性傷害，獲得 20 點能量與 3 個笑點，並使我方歡愉命途角色的歡愉度提高 20%。',
     ultName: '放心飛，開拓永相隨！', talentName: '英雄一笑，生死難料',
     skill: '對敵方全體造成 120% 攻擊力的雷屬性傷害，並使隊友獲得額外終結技。',
@@ -815,6 +817,7 @@ const specialKits = {
   },
   pam: {
     basicName: '帕姆衝撞', basicDesc: '對指定敵方單體造成 50% 攻擊力的物理屬性傷害。',
+    skillType: 'aoe',
     skillName: '列車長巡視', skillDesc: '對敵方全體造成 80% 攻擊力的物理屬性傷害，並提升全隊攻擊力 10%。',
     ultName: '帕姆王出擊', talentName: '開拓之力',
     skill: '對敵方全體造成 150% 攻擊力的物理屬性傷害；開拓銀軌成員越多，增益越高。',

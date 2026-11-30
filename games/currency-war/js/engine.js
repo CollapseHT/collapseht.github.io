@@ -978,6 +978,70 @@ export function simulateCombat(playerA, playerB, seed = 1) {
     }
   }
 
+  function castSkill(f, side) {
+    if (!f.alive) return;
+    const def = UNIT_MAP[f.unitId] || {};
+    const type = def.skillType || f.skillType || 'blast';
+    f.energy = Math.min(100, f.energy + 10);
+    const enemies = aliveEnemies(side);
+    const allies = all.filter((x) => x.side === side && x.alive);
+    if (!enemies.length || !allies.length) return;
+    push({ t: Math.round(t * 100) / 100, k: 'skill', a: f.uid, x: type, n: def.skillName || '戰技' });
+    switch (type) {
+      case 'heal': {
+        const lowest = allies.slice().sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0];
+        if (lowest) heal(lowest, f.atk * 1.6, f);
+        for (const ally of allies) if (ally !== lowest) heal(ally, f.atk * 0.45, f);
+        break;
+      }
+      case 'shield': {
+        for (const ally of allies) {
+          const add = Math.round(f.atk * 0.8);
+          ally.shield += add;
+          push({ t: Math.round(t * 100) / 100, k: 'shield', a: f.uid, b: ally.uid, d: add });
+        }
+        break;
+      }
+      case 'aoe': {
+        for (const target of enemies) {
+          const { dmg } = computeDamage(f, target, 0.8, { kind: 'skill' });
+          damage(target, dmg, f, 'skill');
+        }
+        break;
+      }
+      case 'strike': {
+        for (let i = 0; i < 3 && enemies.length; i++) {
+          const target = pick(rng, aliveEnemies(side));
+          if (!target) break;
+          const { dmg } = computeDamage(f, target, 0.55, { kind: 'skill' });
+          damage(target, dmg, f, 'skill');
+        }
+        break;
+      }
+      case 'buff': {
+        for (const ally of allies) {
+          ally.buffAtk = Math.max(ally.buffAtk, 1.15);
+          ally.buffUntil = t + 5;
+        }
+        push({ t: Math.round(t * 100) / 100, k: 'buff', a: f.uid });
+        break;
+      }
+      case 'blast':
+      default: {
+        const t1 = pickTarget(enemies, rng);
+        if (t1) {
+          const { dmg } = computeDamage(f, t1, 0.9, { kind: 'skill' });
+          damage(t1, dmg, f, 'skill');
+        }
+        const other = aliveEnemies(side).find((e) => !t1 || e.uid !== t1.uid);
+        if (other) {
+          const { dmg } = computeDamage(f, other, 0.45, { kind: 'skill' });
+          damage(other, dmg, f, 'skill');
+        }
+      }
+    }
+  }
+
   function castBeast(side, tier) {
     const enemies = aliveEnemies(side);
     if (!enemies.length) return;
@@ -1094,6 +1158,8 @@ export function simulateCombat(playerA, playerB, seed = 1) {
           }
         }
       }
+      // 戰技：每 3 次普攻施放一次角色戰技
+      if (f.atkCount % 3 === 0 && f.alive) castSkill(f, f.side);
       // 終結技
       if (f.energy >= 100 && f.alive) castUlt(f, f.side);
     }
