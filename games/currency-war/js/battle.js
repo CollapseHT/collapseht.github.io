@@ -405,7 +405,7 @@ export class Battle {
         <thead><tr><th>陣營</th><th>角色</th><th>總傷害</th><th>終結技</th><th>其他技能</th></tr></thead>
         <tbody>${body}</tbody>
       </table>
-      <div class="hint" style="margin-top:5px;color:var(--muted-2);font-size:0.62rem">其他技能＝濺射、追擊、智識全體攻擊、神君。</div>`;
+      <div class="hint" style="margin-top:5px;color:var(--muted-2);font-size:0.62rem">其他技能＝戰技、濺射、追擊、智識全體攻擊、神君、奇美拉與反擊。</div>`;
   }
 
   hide() {
