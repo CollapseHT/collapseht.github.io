@@ -1029,9 +1029,15 @@ function renderGame() {
   $('#lockBtn').classList.toggle('on', !!me.shopLocked);
   $('#lockBtn').textContent = me.shopLocked ? '已鎖定' : '鎖定';
   const bondShopBtn = $('#bondShopBtn');
-  const hasBondShop = (me.traits || []).some((t) => (t.id === 'guild' || t.id === 'rail') && t.tier > 0);
+  const hasGuild = (me.traits || []).some((t) => t.id === 'guild' && t.tier > 0);
+  const hasRail = (me.traits || []).some((t) => t.id === 'rail' && t.tier > 0);
+  const hasBondShop = hasGuild || hasRail;
   bondShopBtn.hidden = !hasBondShop || st.phase !== 'prep';
   bondShopBtn.disabled = !canAct;
+  bondShopBtn.textContent = hasGuild && hasRail ? '🏛️ 商會/開拓' : hasGuild ? '🏛️ 商會' : '🚂 開拓';
+  const hasBlack = (me.traits || []).some((t) => t.id === 'jademaster' && t.tier > 0);
+  $('#blackShopBtn').hidden = !hasBlack || st.phase !== 'prep';
+  $('#blackShopBtn').disabled = !canAct;
   const moonRow = $('#moonRuleRow');
   moonRow.hidden = st.phase !== 'prep';
   for (const btn of moonRow.querySelectorAll('[data-moon-rule]')) {
@@ -1208,6 +1214,7 @@ function bindGame() {
   $('#xpBtn').addEventListener('click', () => send({ t: 'xp' }));
   $('#lockBtn').addEventListener('click', () => send({ t: 'lock' }));
   $('#bondShopBtn').addEventListener('click', () => { S.bondShopOpen = true; send({ t: 'bondShop' }); });
+  $('#blackShopBtn').addEventListener('click', openBlackMarket);
   for (const btn of document.querySelectorAll('[data-moon-rule]')) {
     btn.addEventListener('click', () => send({ t: 'moonRule', rule: btn.dataset.moonRule }));
   }
@@ -1462,16 +1469,49 @@ function openModal(html, { wide = false, sticky = false } = {}) {
   root.querySelectorAll('[data-close]').forEach((btn) => btn.addEventListener('click', closeModal));
 }
 
+function openBlackMarket() {
+  const gold = S.state?.you?.gold ?? 0;
+  const options = [
+    { kind: 'xp', title: '經驗 +4', price: 2, icon: '📘' },
+    { kind: 'item', title: '隨機裝備', price: 3, icon: '🎁' },
+    { kind: 'emblem', title: '隨機星徽', price: 4, icon: '🔰' }
+  ];
+  openModal(`
+    <button class="close-x" data-close type="button">✕</button>
+    <h2>🕶️ 黑市</h2>
+    <p>翡翠專屬黑市。用金幣換取經驗、裝備或星徽。</p>
+    <div class="bond-shop-grid">
+      ${options.map((o) => `<div class="bond-offer">
+        <div class="bo-icon">${o.icon}</div>
+        <div class="bo-name">${o.title}</div>
+        <div class="bo-price">${o.price} 💰</div>
+        <button class="btn btn-gold btn-sm" data-black-buy="${o.kind}" ${gold < o.price ? 'disabled' : ''}>購買</button>
+      </div>`).join('')}
+    </div>
+    <div class="modal-actions"><button class="btn btn-ghost" data-close type="button">關閉</button></div>
+  `, { wide: true });
+  for (const btn of $$('[data-black-buy]')) {
+    btn.addEventListener('click', () => {
+      send({ t: 'blackBuy', kind: btn.dataset.blackBuy });
+      closeModal();
+    });
+  }
+}
+
 function closeModal() {
   $('#modalRoot').innerHTML = '';
   $('#modalRoot').dataset.sticky = '0';
   S.bondShopOpen = false;
+  S.bondShopSig = null;
 }
 
 function renderBondShop() {
   if (!S.bondShopOpen) return;
   if (!S.state || S.state.phase !== 'prep') { S.bondShopOpen = false; return; }
   const offers = S.state.you.bondShop || [];
+  const signature = JSON.stringify({ offers, gold: S.state.you.gold });
+  if (S.bondShopSig === signature && document.querySelector('.modal[data-bond-shop]')) return;
+  S.bondShopSig = signature;
   const cards = offers.length ? offers.map((offer, index) => {
     const def = UNIT_MAP[offer.unitId];
     if (!def) return '';
@@ -1490,6 +1530,7 @@ function renderBondShop() {
     <div class="bond-shop-grid">${cards}</div>
     <div class="modal-actions"><button class="btn btn-ghost" data-close type="button">關閉</button></div>
   `, { wide: true });
+  document.querySelector('.modal')?.setAttribute('data-bond-shop', '1');
   for (const btn of $$('[data-bond-buy]')) {
     btn.addEventListener('click', () => send({ t: 'bondBuy', index: Number(btn.dataset.bondBuy) }));
   }

@@ -102,7 +102,7 @@ export function returnShop(player, pool) {
   }
 }
 
-function pickCost(odds, rng, pool, excluded = null) {
+function pickCost(odds, rng, pool, excluded = null, maxCost = 5) {
   const roll = rng() * 100;
   let acc = 0;
   let chosen = 0;
@@ -114,7 +114,7 @@ function pickCost(odds, rng, pool, excluded = null) {
   const hasUnits = (cost) => UNITS.some((u) => !u.special && u.cost === cost && pool[u.id] > 0 && !(excluded && excluded.has(u.id)));
   if (hasUnits(chosen)) return chosen;
   // 該費用池子空了或只剩已三星角色 → 依剩餘數量加權挑一個還有貨的費用
-  const available = [1, 2, 3, 4, 5].filter(hasUnits);
+  const available = [1, 2, 3, 4, 5].filter((c) => c <= maxCost && hasUnits(c));
   if (!available.length) return 0;
   const weighted = [];
   for (const c of available) {
@@ -124,6 +124,10 @@ function pickCost(odds, rng, pool, excluded = null) {
     for (let i = 0; i < n; i++) weighted.push(c);
   }
   return pick(rng, weighted);
+}
+
+function maxShopCost(level) {
+  return level >= 7 ? 5 : level >= 5 ? 4 : level >= 4 ? 3 : 2;
 }
 
 export function rollShop(player, pool, rng) {
@@ -136,24 +140,25 @@ export function rollShop(player, pool, rng) {
   const guild = traits.find((t) => t.id === 'guild');
   const rail = traits.find((t) => t.id === 'rail');
   const guildStars = allUnits(player).filter((u) => u.star >= 3 && UNIT_MAP[u.unitId]?.traits.includes('guild')).length;
-  if (guild && guildStars > 0) {
-    // 千星商會：三星成員讓高費商店出現率上升
+  const maxCost = maxShopCost(player.level);
+  if (guild && guildStars > 0 && maxCost >= 3) {
+    // 千星商會：三星成員讓「當前等級可解鎖」的高費商店出現率上升
     const shift = Math.min(15, guildStars * 3);
     odds[0] = Math.max(0, odds[0] - shift * 0.6);
     odds[1] = Math.max(0, odds[1] - shift * 0.4);
-    odds[3] += shift * 0.5;
-    odds[4] += shift * 0.5;
+    odds[maxCost - 1] += shift * 0.5;
+    if (maxCost >= 4) odds[maxCost - 2] += shift * 0.5;
   }
-  if (rail) {
-    // 開拓銀軌：開拓力轉化為高費員工出現率
+  if (rail && maxCost >= 3) {
+    // 開拓銀軌：開拓力轉化為高費員工出現率；不能突破當前等級解鎖
     const shift = Math.min(10, rail.tier * 2);
     odds[0] = Math.max(0, odds[0] - shift);
-    odds[3] += shift * 0.5;
-    odds[4] += shift * 0.5;
+    odds[maxCost - 1] += shift * 0.5;
+    if (maxCost >= 4) odds[maxCost - 2] += shift * 0.5;
   }
   const shop = [];
   for (let i = 0; i < GAME.shopSize; i++) {
-    const cost = pickCost(odds, rng, pool, completed);
+    const cost = pickCost(odds, rng, pool, completed, maxCost);
     if (!cost) { shop.push(null); continue; }
     const candidates = UNITS.filter((u) => !u.special && u.cost === cost && pool[u.id] > 0 && !completed.has(u.id));
     if (!candidates.length) { shop.push(null); continue; }
@@ -162,7 +167,7 @@ export function rollShop(player, pool, rng) {
     shop.push(u.id);
   }
   // 開拓銀軌 6 名以上：有機會在商店遇到帕姆王
-  if (rail && rail.tier >= 3 && !allUnits(player).some((u) => u.unitId === 'pam') && rng() < 0.25) {
+  if (rail && rail.tier >= 3 && player.level >= 7 && !allUnits(player).some((u) => u.unitId === 'pam') && rng() < 0.25) {
     const idx = shop.findIndex((id) => id && UNIT_MAP[id]?.cost === 5);
     shop[idx >= 0 ? idx : 0] = 'pam';
   }
@@ -234,15 +239,37 @@ export function buildBondShop(player, rng = Math.random) {
   if (!guild && !rail) return [];
   const owned = new Set(allUnits(player).filter((u) => u.star >= 3).map((u) => u.unitId));
   const hasPam = allUnits(player).some((u) => u.unitId === 'pam');
-  const candidates = UNITS.filter((u) => !u.special && (u.cost === 4 || u.cost === 5) && !owned.has(u.id));
+  const maxCost = maxShopCost(player.level);
+  if (maxCost < 4) return [];
+  const candidates = UNITS.filter((u) => !u.special && u.cost >= 4 && u.cost <= maxCost && !owned.has(u.id));
   const offers = [];
   const guildDisc = guild ? Math.min(2, guild.tier) : 0;
   const railDisc = rail ? Math.min(1, rail.tier) : 0;
   for (const u of shuffle(candidates, rng).slice(0, 3)) {
     offers.push({ unitId: u.id, price: Math.max(1, u.cost - guildDisc - railDisc) });
   }
-  if (rail && rail.tier >= 3 && !hasPam) offers.push({ unitId: 'pam', price: 5 });
+  if (rail && rail.tier >= 3 && maxCost >= 5 && !hasPam) offers.push({ unitId: 'pam', price: 5 });
   return offers;
+}
+
+export function buyBlackMarket(player, kind, rng = Math.random) {
+  const prices = { xp: 2, item: 3, emblem: 4 };
+  const price = prices[kind];
+  if (!price) return { ok: false, error: '無效的黑市商品' };
+  if (player.gold < price) return { ok: false, error: '金幣不足' };
+  if (kind === 'xp') {
+    player.gold -= price;
+    addXp(player, 4);
+    return { ok: true, kind, price };
+  }
+  if (kind === 'item') {
+    player.gold -= price;
+    player.items.push(randomItem(rng));
+    return { ok: true, kind, price };
+  }
+  player.gold -= price;
+  player.items.push(randomEmblem(rng));
+  return { ok: true, kind, price };
 }
 
 export function buyBondUnit(player, pool, unitId, price) {
@@ -716,6 +743,15 @@ function applyTraits(fighters, traits, enemyFighters) {
     if (tEnergy) f.startEnergy += ex(tEnergy, 8);
     if (tHeal) f.regen += ex(tHeal, 0.005);
     if (tGuard) f.startShield += ex(tGuard, 0.04);
+
+    // T3 以上：除了各羈絆本身的額外加成，再給全隊一層高階強化
+    const highTier = Math.max(0, ...traits.map((x) => Math.max(0, (x.tier || 0) - 2)));
+    if (highTier) {
+      f.maxHp = Math.round(f.maxHp * (1 + 0.04 * highTier));
+      f.atk = Math.round(f.atk * (1 + 0.04 * highTier));
+      f.def = Math.round(f.def * (1 + 0.04 * highTier));
+      f.spd *= 1 + 0.01 * highTier;
+    }
 
     // 專屬羈絆：只作用在持有該羈絆的角色
     const own = new Set(UNIT_MAP[f.unitId]?.traits || []);

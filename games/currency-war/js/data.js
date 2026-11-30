@@ -607,7 +607,13 @@ for (const [id, counts] of Object.entries(BOND_COUNTS)) {
   if (!trait) continue;
   const old = trait.desc || [];
   trait.thresholds = counts;
-  trait.desc = counts.map((n, i) => old[Math.min(i, old.length - 1)] || old[0] || '羈絆效果提升');
+  trait.desc = counts.map((n, i) => {
+    const base = old[Math.min(i, old.length - 1)] || old[0] || '羈絆效果提升';
+    if (i < 2) return base;
+    const hp = 4 * (i - 1);
+    const spd = 1 * (i - 1);
+    return `${base}；T${i + 1} 額外強化：全隊生命／攻擊／防禦 +${hp}%、攻速 +${spd}%`;
+  });
 }
 TRAITS.guild.starTiers = [1, 2, 3, 4, 5, 6];
 TRAITS.guild.desc = ['2 名以上啟動；每有 1 名三星千星商會成員提升一階（1/2/3/4/5/6）'];
