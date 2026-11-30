@@ -735,6 +735,15 @@ input:-webkit-autofill:focus {
 .modal p, .modal li { font-size: 0.82rem; color: var(--muted); line-height: 1.75; }
 .modal ul { padding-left: 1.2rem; }
 .modal .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 18px; }
+.bottom-stats {
+  position: fixed; left: 16px; bottom: 16px; z-index: 70; display: flex; gap: 10px;
+  padding: 7px 11px; border-radius: 10px; border: 1px solid var(--line-strong);
+  background: rgba(18, 13, 40, .92); box-shadow: 0 8px 24px rgba(0,0,0,.35);
+  backdrop-filter: blur(8px); font-size: .82rem;
+}
+.bottom-stats[hidden] { display: none; }
+.bs-item { display: flex; align-items: center; gap: 4px; }
+.bs-item b { color: var(--gold); font-size: .9rem; font-variant-numeric: tabular-nums; }
 .intro-steps { display: grid; gap: 8px; margin: 14px 0; }
 .intro-step { display: grid; grid-template-columns: 28px 1fr; gap: 9px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: rgba(255,255,255,.03); }
 .intro-step > b { display: flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%; background: var(--gold); color: #2a1700; font-size: .8rem; }
@@ -942,6 +951,9 @@ input:-webkit-autofill:focus {
   background: rgba(255, 255, 255, 0.04); border: 1px solid var(--line);
   font-size: 0.68rem; color: var(--muted);
 }
+.roster-chip { cursor: pointer; }
+.roster-chip:hover { border-color: var(--gold); background: rgba(255,193,77,.10); }
+.player-board-preview { margin: 12px 0; max-width: 100%; overflow: auto; }
 .roster-chip b { color: var(--text); font-weight: 700; }
 .roster-chip.me { border-color: var(--cyan); background: rgba(127, 220, 255, 0.08); }
 .roster-chip.opp { border-color: var(--pink); background: rgba(255, 158, 210, 0.09); box-shadow: 0 0 0 1px rgba(255, 158, 210, 0.2); }

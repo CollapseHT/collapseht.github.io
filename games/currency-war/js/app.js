@@ -120,6 +120,7 @@ function showJoinGate(code) {
 
 function bindGlobal() {
   $('#helpLink')?.addEventListener('click', (e) => { e.preventDefault(); openHelp(); });
+  $('#historyLink')?.addEventListener('click', (e) => { e.preventDefault(); openMatchHistory(); });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       if ($('#modalRoot').innerHTML) {
@@ -567,6 +568,52 @@ async function logout() {
   clearAuth(true);
 }
 
+async function openMatchHistory() {
+  if (!S.user || !S.authToken) {
+    openModal(`
+      <h2>📜 遊戲紀錄</h2>
+      <p>登入後可以查看自己的歷往對局。遊客的對局不會保存紀錄。</p>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" data-close type="button">關閉</button>
+        <button class="btn btn-gold" id="historyLoginBtn" type="button">登入 / 註冊</button>
+      </div>
+    `);
+    $('#historyLoginBtn')?.addEventListener('click', () => { closeModal(); openAuthModal('login'); });
+    return;
+  }
+  openModal(`
+    <button class="close-x" data-close type="button">✕</button>
+    <h2>📜 遊戲紀錄</h2>
+    <p>你在星穹貨幣戰爭的歷往對局。</p>
+    <div id="fullHistory"><p class="muted">載入中…</p></div>
+    <div class="modal-actions"><button class="btn btn-gold" data-close type="button">關閉</button></div>
+  `, { wide: true });
+  try {
+    const res = await fetch(`${httpBase()}/api/history`, {
+      headers: { authorization: `Bearer ${S.authToken}` },
+      cache: 'no-store'
+    });
+    const j = await res.json();
+    const rows = j.rows || [];
+    if (!rows.length) {
+      $('#fullHistory').innerHTML = '<p class="muted">還沒有對戰紀錄，去打一場吧。</p>';
+      return;
+    }
+    $('#fullHistory').innerHTML = `
+      <table class="score-table history-table">
+        <thead><tr><th>時間</th><th>模式</th><th>名次</th><th>積分</th></tr></thead>
+        <tbody>${rows.map((x) => `<tr>
+          <td>${new Date(Number(x.finished_at)).toLocaleString('zh-TW', { hour12: false })}</td>
+          <td>${x.mode === 'pve' ? '獎勵關卡' : '一般對局'}</td>
+          <td>#${x.placement} / ${x.total}</td>
+          <td class="${Number(x.delta) >= 0 ? 'delta-up' : 'delta-down'}">${Number(x.delta) >= 0 ? '+' : ''}${x.delta}</td>
+        </tr>`).join('')}</tbody>
+      </table>`;
+  } catch {
+    $('#fullHistory').innerHTML = '<p class="muted">讀取失敗，請稍後再試。</p>';
+  }
+}
+
 async function openProfile() {
   if (!S.user) return openAuthModal('login');
   // 先刷新一次，避免剛結束對局時個人檔案顯示舊戰績
@@ -743,6 +790,7 @@ function onMessage(msg) {
     case 'state': onState(msg); break;
     case 'combat': onCombat(msg); break;
     case 'roundResult': onRoundResult(msg); break;
+    case 'playerInfo': showPlayerInfo(msg.player); break;
     case 'gameover': onGameover(msg); break;
     case 'matchStart': onMatchStart(); break;
     case 'notice': toast(msg.msg || '', ''); addLog(msg.msg || '', ''); break;
@@ -854,6 +902,23 @@ function onRoundResult(msg) {
   } else {
     showRoundResultToast(msg);
   }
+}
+
+function showPlayerInfo(p) {
+  if (!p) return;
+  const slots = new Array(GAME.boardSize).fill(null);
+  (p.board || []).forEach((u, i) => { if (i < slots.length) slots[i] = u; });
+  const traits = (p.traits || []).map((t) => `<span class="pd-trait">${t.icon || ''} ${escapeHtml(t.name)} <b>T${t.tier}</b></span>`).join('');
+  const bench = (p.bench || []).filter(Boolean).map((u) => UNIT_MAP[u.unitId]?.name || u.unitId).join('、') || '無';
+  openModal(`
+    <button class="close-x" data-close type="button">✕</button>
+    <h2>${escapeHtml(p.name)} 的陣容</h2>
+    <p>Lv.${p.level} · ❤️ ${p.hp} · ${p.eliminated ? '已淘汰' : p.connected ? '在線' : '離線'} · 戰績 ${p.wins || 0} 勝 / ${p.losses || 0} 敗</p>
+    <div class="pd-traits">${traits || '<span class="pd-trait">尚無羈絆</span>'}</div>
+    <div class="player-board-preview">${boardHtml(slots, { mine: false, reverse: false })}</div>
+    <p class="hint">板凳：${escapeHtml(bench)}</p>
+    <div class="modal-actions"><button class="btn btn-gold" data-close type="button">關閉</button></div>
+  `, { wide: true });
 }
 
 function showRoundResultToast(msg) {
@@ -969,6 +1034,12 @@ function renderGame() {
   const me = st.you;
   const opp = st.opp;
   const isPve = st.matchup?.type === 'pve';
+  const showBottom = S.joined && ['prep', 'combat', 'result'].includes(st.phase);
+  $('#bottomStats').hidden = !showBottom;
+  if (showBottom) {
+    $('#bsGold').textContent = me.gold;
+    $('#bsXp').textContent = `${me.xp}/${me.xpNeed}`;
+  }
   $('#myName').textContent = me.name;
   $('#myRankBadge').textContent = S.user ? (S.rank?.rank?.id || 'A0-1') : '遊客';
   $('#myLevel').textContent = `Lv.${me.level}`;
@@ -1015,6 +1086,11 @@ function renderGame() {
   $('#detailPanel').innerHTML = detailHtml();
   $('#logPanel').innerHTML = S.logs.slice(-6).map((l) => `<div class="${l.cls || ''}">${escapeHtml(l.text)}</div>`).join('');
   $('#roster').innerHTML = rosterHtml(st);
+  for (const chip of $$('#roster [data-player-id]')) {
+    chip.addEventListener('click', () => {
+      if (chip.dataset.playerId !== S.myId) send({ t: 'inspect', id: chip.dataset.playerId });
+    });
+  }
   $('#eliminatedBanner').hidden = !(me.eliminated && st.phase !== 'over');
 
   const readyBtn = $('#readyBtn');
@@ -1054,7 +1130,8 @@ function renderGame() {
   $('#blackShopBtn').hidden = !hasBlack || st.phase !== 'prep';
   $('#blackShopBtn').disabled = !canAct;
   const moonRow = $('#moonRuleRow');
-  moonRow.hidden = st.phase !== 'prep';
+  const hasMoon = (me.traits || []).some((t) => t.id === 'moon' && t.tier > 0);
+  moonRow.hidden = st.phase !== 'prep' || !hasMoon;
   for (const btn of moonRow.querySelectorAll('[data-moon-rule]')) {
     btn.classList.toggle('on', me.moonRule === btn.dataset.moonRule);
     btn.disabled = !canAct || !!me.moonRuleLocked;
@@ -1078,7 +1155,7 @@ function rosterHtml(st) {
       p.eliminated ? 'dead' : '',
       p.connected ? '' : 'offline'
     ].filter(Boolean).join(' ');
-    return `<div class="roster-chip ${cls}">
+    return `<div class="roster-chip ${cls}" data-player-id="${p.id}" role="button" tabindex="0" title="查看 ${escapeHtml(p.name)} 的陣容">
       <span class="rc-dot"></span><b>${escapeHtml(p.name)}</b>
       <span>Lv.${p.level}</span>
       <span class="rc-hp"><i style="width:${Math.max(0, Math.min(100, p.hp))}%"></i></span>
