@@ -806,19 +806,19 @@ for (const unit of UNITS) {
 const specialKits = {
   trailblazer: {
     element: 'lightning',
-    basicName: '此即應援', basicDesc: '對指定敵方單體造成雷屬性傷害。',
-    skillName: '風暴甚是喧囂', skillDesc: '對敵方全體造成雷屬性傷害，並獲得笑點。',
+    basicName: '此即應援', basicDesc: '對指定敵方單體造成 50% 攻擊力的雷屬性傷害，並恢復 10 點能量。',
+    skillName: '風暴甚是喧囂', skillDesc: '對敵方全體造成 60% 攻擊力的雷屬性傷害，獲得 20 點能量與 3 個笑點，並使我方歡愉命途角色的歡愉度提高 20%。',
     ultName: '放心飛，開拓永相隨！', talentName: '英雄一笑，生死難料',
-    skill: '對敵方全體造成雷屬性傷害，並獲得笑點。',
-    talent: '施放攻擊後恢復能量並獲得笑點；歡愉隊友獲得加成。',
+    skill: '對敵方全體造成 120% 攻擊力的雷屬性傷害，並使隊友獲得額外終結技。',
+    talent: '施放攻擊後固定恢復 10 點能量並獲得 3/4/6 個笑點；我方歡愉命途角色歡愉度提高 20%/40%/80%，其餘隊友造成的傷害提高 20%/40%/80%。',
     mods: { energy: 10, erudition: 1 }
   },
   pam: {
-    basicName: '帕姆衝撞', basicDesc: '對指定敵方單體造成物理傷害。',
-    skillName: '列車長巡視', skillDesc: '對敵方全體造成傷害，並提升全隊攻擊力。',
+    basicName: '帕姆衝撞', basicDesc: '對指定敵方單體造成 50% 攻擊力的物理屬性傷害。',
+    skillName: '列車長巡視', skillDesc: '對敵方全體造成 80% 攻擊力的物理屬性傷害，並提升全隊攻擊力 10%。',
     ultName: '帕姆王出擊', talentName: '開拓之力',
-    skill: '對敵方全體造成傷害，並提升全隊攻擊力。',
-    talent: '開拓銀軌成員越多，帕姆王的增益越高。',
+    skill: '對敵方全體造成 150% 攻擊力的物理屬性傷害；開拓銀軌成員越多，增益越高。',
+    talent: '開拓銀軌每啟動一階，帕姆王提高全隊攻擊力與開場護盾。',
     mods: { shield: 0.05, atk: 1.05 }
   }
 };
