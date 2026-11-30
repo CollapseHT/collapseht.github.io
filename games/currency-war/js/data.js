@@ -619,6 +619,69 @@ TRAITS.guild.starTiers = [1, 2, 3, 4, 5, 6];
 TRAITS.guild.desc = ['2 名以上啟動；每有 1 名三星千星商會成員提升一階（1/2/3/4/5/6）'];
 TRAITS.moon.desc[3] = `${TRAITS.moon.desc[3]}（願力規則為 3/5/7/9）`;
 
+// 流派每階的實際觸發機率／數值，避免 T3 以上只看得到 T2 文字。
+Object.assign(TRAITS.combo, { desc: [
+  '攻速 +10%，追加機率 20%／傷害 55%',
+  '攻速 +20%，追加機率 35%／傷害 70%',
+  '攻速 +25%，追加機率 39%／傷害 75%',
+  '攻速 +30%，追加機率 43%／傷害 80%'
+] });
+Object.assign(TRAITS.followup, { desc: [
+  '追加機率 25%／傷害 50%',
+  '追加機率 45%／傷害 65%',
+  '追加機率 49%／傷害 70%',
+  '追加機率 53%／傷害 75%'
+] });
+Object.assign(TRAITS.dot, { desc: [
+  '敵方每秒流失 1% 生命',
+  '敵方每秒流失 1.5% 生命',
+  '敵方每秒流失 2% 生命',
+  '敵方每秒流失 2.5% 生命'
+] });
+Object.assign(TRAITS.aoe, { desc: [
+  '每第 5 次攻擊對全體造成 90% 傷害',
+  '每第 5 次攻擊對全體造成 150% 傷害',
+  '每第 5 次攻擊對全體造成 175% 傷害',
+  '每第 5 次攻擊對全體造成 200% 傷害'
+] });
+Object.assign(TRAITS.break, { desc: [
+  '無視 20% 防禦，半血以下 +15% 傷害',
+  '無視 40% 防禦，半血以下 +30% 傷害',
+  '無視 46% 防禦，半血以下 +34% 傷害',
+  '無視 52% 防禦，半血以下 +38% 傷害'
+] });
+Object.assign(TRAITS.elation, { desc: [
+  '追加機率 30%／傷害 60%',
+  '追加機率 45%／傷害 80%',
+  '追加機率 50%／傷害 85%',
+  '追加機率 55%／傷害 90%'
+] });
+Object.assign(TRAITS.counter, { desc: [
+  '反擊 15% 傷害，開場護盾 5%',
+  '反擊 30% 傷害，開場護盾 8%',
+  '反擊 35% 傷害，開場護盾 10%'
+] });
+Object.assign(TRAITS.summon, { desc: [
+  '全隊開場能量 +10、攻擊力 +5%',
+  '全隊開場能量 +20、攻擊力 +10%',
+  '全隊開場能量 +25、攻擊力 +13%',
+  '全隊開場能量 +30、攻擊力 +16%'
+] });
+Object.assign(TRAITS.energy, { desc: [
+  '全隊開場能量 +20',
+  '全隊開場能量 +35',
+  '全隊開場能量 +43'
+] });
+Object.assign(TRAITS.heal, { desc: [
+  '全隊每秒回復 1% 生命',
+  '全隊每秒回復 2% 生命',
+  '全隊每秒回復 2.5% 生命'
+] });
+Object.assign(TRAITS.guard, { desc: [
+  '全隊開場護盾 10%',
+  '全隊開場護盾 18%'
+] });
+
 const ROSTER = [
   { id: 'welt', name: '瓦爾特', cost: 1, pos: 'flex', traits: ['rail', 'aoe'], emoji: '🕳️', element: 'imaginary' },
   { id: 'topaz', name: '托帕', cost: 1, pos: 'flex', traits: ['guild', 'followup'], emoji: '🐷', element: 'fire' },

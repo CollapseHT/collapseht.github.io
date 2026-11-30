@@ -734,10 +734,10 @@ function applyTraits(fighters, traits, enemyFighters) {
     if (tDream) { f.crit += ex(tDream, 0.04); f.critDmg += ex(tDream, 0.04); }
     if (tTraveler) { f.maxHp = Math.round(f.maxHp * (1 + ex(tTraveler, 0.03))); f.atk = Math.round(f.atk * (1 + ex(tTraveler, 0.03))); }
     if (tGiant) { f.def = Math.round(f.def * (1 + ex(tGiant, 0.05))); f.startShield += ex(tGiant, 0.03); }
-    if (tCombo) { f.spd *= 1 + ex(tCombo, 0.05); f.followChance = Math.min(0.7, f.followChance + ex(tCombo, 0.04)); }
-    if (tFollowup) f.followChance = Math.min(0.7, f.followChance + ex(tFollowup, 0.04));
+    if (tCombo) { f.spd *= 1 + ex(tCombo, 0.05); f.followChance = Math.min(0.7, f.followChance + ex(tCombo, 0.04)); f.followMult = Math.min(0.9, f.followMult + ex(tCombo, 0.05)); }
+    if (tFollowup) { f.followChance = Math.min(0.7, f.followChance + ex(tFollowup, 0.04)); f.followMult = Math.min(0.9, f.followMult + ex(tFollowup, 0.05)); }
     if (tBreak) { f.defIgnore = Math.min(0.7, f.defIgnore + ex(tBreak, 0.06)); f.lowHpBonus = Math.min(0.5, f.lowHpBonus + ex(tBreak, 0.04)); }
-    if (tElation) f.followChance = Math.min(0.7, f.followChance + ex(tElation, 0.05));
+    if (tElation) { f.followChance = Math.min(0.7, f.followChance + ex(tElation, 0.05)); f.followMult = Math.min(0.9, f.followMult + ex(tElation, 0.05)); }
     if (tCounter) { f.counter = Math.min(0.5, f.counter + ex(tCounter, 0.05)); f.startShield += ex(tCounter, 0.02); }
     if (tSummon) { f.startEnergy += ex(tSummon, 5); f.atk = Math.round(f.atk * (1 + ex(tSummon, 0.03))); }
     if (tEnergy) f.startEnergy += ex(tEnergy, 8);
