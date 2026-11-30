@@ -1744,7 +1744,7 @@ function buildTip(target) {
       <div style="margin-top:3px;color:var(--muted-2)">賦能：${posState}</div>
       ${itemText}
       <div style="margin-top:4px;color:var(--muted-2)"><b>普：${def.basicName || '—'}</b> · <b>戰：${def.skillName || '—'}</b> · <b>終：${def.ultName || '—'}</b> · <b>天賦：${def.talentName || '—'}</b></div>
-      <div style="margin-top:4px;color:var(--muted-2)">${def.skill}</div>
+      <div style="margin-top:4px;color:var(--muted-2)">${escapeHtml(String(def.skill || '').slice(0, 180))}${String(def.skill || '').length > 180 ? '…' : ''}</div>
       ${kind === 'shop' ? `<div style="margin-top:4px;color:var(--gold)">購買價格 ${def.cost} 💰</div>` : ''}`;
   }
   if (kind === 'trait') {
