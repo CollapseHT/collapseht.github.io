@@ -735,6 +735,12 @@ input:-webkit-autofill:focus {
 .modal p, .modal li { font-size: 0.82rem; color: var(--muted); line-height: 1.75; }
 .modal ul { padding-left: 1.2rem; }
 .modal .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 18px; }
+.intro-steps { display: grid; gap: 8px; margin: 14px 0; }
+.intro-step { display: grid; grid-template-columns: 28px 1fr; gap: 9px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: rgba(255,255,255,.03); }
+.intro-step > b { display: flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%; background: var(--gold); color: #2a1700; font-size: .8rem; }
+.intro-step h3 { margin: 0 0 3px; font-size: .88rem; color: var(--gold); }
+.intro-step p { margin: 0; font-size: .76rem; line-height: 1.6; }
+.intro-tip { padding: 9px 11px; border-radius: 8px; background: rgba(255,193,77,.08); border: 1px solid rgba(255,193,77,.22); font-size: .75rem; }
 .modal .close-x { float: right; background: none; border: 0; color: var(--muted); font-size: 1.3rem; cursor: pointer; }
 .result-modal-title { font-size: 1.8rem; text-align: center; margin-bottom: 4px; }
 .result-modal-sub { text-align: center; color: var(--muted); font-size: 0.8rem; margin-bottom: 14px; }

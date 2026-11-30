@@ -66,6 +66,7 @@ async function init() {
   } else {
     showView('lobby');
     setConn('offline', '未連線');
+    maybeShowIntro();
   }
 }
 
@@ -162,6 +163,7 @@ function bindLobby() {
   $('#leaderboardBtn').addEventListener('click', openLeaderboard);
   $('#rankInfoBtn').addEventListener('click', openRankInfo);
   $('#poolBtn').addEventListener('click', openPoolGuide);
+  $('#introBtn').addEventListener('click', () => openIntro());
   $('#loginBtn').addEventListener('click', () => openAuthModal('login'));
   $('#profileBtn').addEventListener('click', openProfile);
   $('#logoutBtn').addEventListener('click', logout);
@@ -1496,6 +1498,35 @@ function renderBondShop() {
 function closeGameover() {
   closeModal();
   S.gameoverShown = false;
+}
+
+function openIntro() {
+  localStorage.setItem('cw_intro_seen', '1');
+  openModal(`
+    <button class="close-x" data-close type="button">✕</button>
+    <h2>🎓 3 分鐘上手</h2>
+    <p>這是一款 2～8 人的即時自走棋。你要用金幣招募角色、湊羈絆、升星，和其他玩家爭奪最後生存。</p>
+    <div class="intro-steps">
+      <div class="intro-step"><b>1</b><div><h3>買角色、升星</h3><p>每回合商店有 5 名角色，點卡片購買。3 張相同角色會自動升 2 星，再 3 張升 3 星。</p></div></div>
+      <div class="intro-step"><b>2</b><div><h3>湊羈絆、排站位</h3><p>把角色放到棋盤，左側會顯示羈絆。同名角色只算一次。前台角色放前臺、後台角色放後臺，前後皆可則不綁站位。</p></div></div>
+      <div class="intro-step"><b>3</b><div><h3>準備戰鬥</h3><p>準備好按「完成準備」。全員準備或倒數 45 秒後自動開打；第 1、2、6、10、14、18 回合是獎勵關卡。</p></div></div>
+      <div class="intro-step"><b>4</b><div><h3>賺錢、升級</h3><p>每回合基礎 5 金，每 10 金多 1 利息（最多 5）；連勝／連敗有額外收入。升級可提高高費角色出現率與上場人數。</p></div></div>
+    </div>
+    <p class="intro-tip">💡 想更了解角色？點大廳的「角色圖鑑」；想看完整規則，按下方「完整遊玩方式」。</p>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="introHelpBtn" type="button">完整遊玩方式</button>
+      <button class="btn btn-gold" data-close type="button">開始遊戲</button>
+    </div>
+  `, { wide: true });
+  $('#introHelpBtn')?.addEventListener('click', () => openHelp());
+}
+
+function maybeShowIntro() {
+  if (localStorage.getItem('cw_intro_seen') === '1') return;
+  if (new URLSearchParams(location.search).get('room')) return;
+  setTimeout(() => {
+    if (!S.state && !S.joined) openIntro();
+  }, 700);
 }
 
 function openHelp() {
