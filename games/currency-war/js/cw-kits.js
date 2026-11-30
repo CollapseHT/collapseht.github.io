@@ -50,7 +50,7 @@ export const CW_KITS = {
     "skillName": "引力黑洞",
     "ultName": "瓦爾特-",
     "talentName": "瓦爾特-",
-    "skillDesc": "終結技 天賦 戰技攻擊敵方全體並有概率減速；攻擊減速敵人時，對所有處於減速狀態的敵人造成附加傷害。",
+    "skillDesc": "終結技 天賦 戰技攻擊敵方全體並有機率減速；攻擊減速敵人時，對所有處於減速狀態的敵人造成附加傷害。",
     "talentDesc": ".png](https://patchwiki.biligame.com/images/sr/thumb/3/35/5efs3l0s1mhgdr0enjn9szz83ubks1t.png/56px-%E7%93%A6%E",
     "mods": {
       "shield": 0.05,
@@ -1639,7 +1639,7 @@ export const CW_KITS = {
     "skillName": "強化",
     "ultName": "",
     "talentName": "鏡流-",
-    "skillDesc": "有概率消耗全部充能造成額外傷害。",
+    "skillDesc": "有機率消耗全部充能造成額外傷害。",
     "talentDesc": ".png](https://patchwiki.biligame.com/images/sr/thumb/c/c4/2wpl4yndwxoh6iothb01lo0cqekxgym.png/56px-%E9%95%9C%E",
     "mods": {
       "shield": 0.05,
