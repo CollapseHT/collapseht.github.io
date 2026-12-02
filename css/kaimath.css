@@ -1,0 +1,563 @@
+/* =========================================================
+   鴻儒不正常人類研究中心 ‧ 簡約版
+   只在 kaimath.html 載入，覆寫站台的粉紫主題
+   ========================================================= */
+
+:root {
+    --km-paper: #f5f2ea;
+    --km-sheet: #fffdf8;
+    --km-ink: #21201c;
+    --km-muted: #6f685d;
+    --km-faint: #787062;
+    --km-line: #e2dcd1;
+    --km-accent: #9c3f2c;
+    --km-serif: "Noto Serif TC", "Songti TC", "PMingLiU", "SimSun", serif;
+    --km-sans: "Quicksand", "Noto Sans TC", -apple-system, "Microsoft JhengHei", sans-serif;
+    --km-mono: ui-monospace, "SFMono-Regular", "Cascadia Mono", "Consolas", monospace;
+}
+
+body.kaimath-page {
+    background: var(--km-paper);
+    color: var(--km-ink);
+    font-family: var(--km-sans);
+    padding: 1rem;
+}
+
+/* 站台的全域 h1 是漸層字，這裡改回單色 */
+.kaimath-page h1 {
+    background: none;
+    -webkit-background-clip: initial;
+    background-clip: initial;
+    color: var(--km-ink);
+}
+
+.kaimath-page .container {
+    max-width: 1120px;
+}
+
+/* ===== 導覽列：沿用站台結構，換成紙張色 ===== */
+.kaimath-page .navbar {
+    background: rgba(255, 253, 248, 0.92);
+    border: 1px solid var(--km-line);
+    box-shadow: none;
+}
+
+.kaimath-page .nav-brand {
+    color: var(--km-ink);
+    font-weight: 600;
+}
+
+.kaimath-page .nav-brand i {
+    color: var(--km-accent);
+}
+
+.kaimath-page .nav-links li a {
+    color: #4a453d;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+}
+
+.kaimath-page .nav-links li a:hover,
+.kaimath-page .nav-links li a.active {
+    color: var(--km-accent);
+    border-bottom-color: var(--km-accent);
+}
+
+.kaimath-page .nav-toggle {
+    color: var(--km-ink);
+}
+
+/* ===== 版面 ===== */
+.km-main {
+    max-width: 820px;
+    margin: 0 auto;
+    padding: clamp(1.5rem, 4vw, 3rem) 0 0;
+}
+
+/* ===== 頁首 ===== */
+.km-hero {
+    margin: 0 0 2.6rem;
+    padding: 0 clamp(1.4rem, 5vw, 3.6rem);
+}
+
+.km-kicker {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    margin-bottom: 1.4rem;
+    font-family: var(--km-mono);
+    font-size: 0.71rem;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--km-accent);
+}
+
+.km-kicker::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--km-line);
+}
+
+.km-hero h1 {
+    margin-bottom: 1.2rem;
+    font-family: var(--km-serif);
+    font-size: clamp(2.1rem, 6.4vw, 3.6rem);
+    font-weight: 600;
+    line-height: 1.18;
+    letter-spacing: 0.02em;
+    text-wrap: balance;
+}
+
+.km-lede {
+    max-width: 34em;
+    margin-bottom: 2rem;
+    color: var(--km-muted);
+    font-size: 1rem;
+    line-height: 2;
+    letter-spacing: 0.02em;
+}
+
+.km-meta {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin: 0;
+    padding: 1.1rem 0;
+    border-top: 1px solid var(--km-line);
+    border-bottom: 1px solid var(--km-line);
+}
+
+.km-meta > div {
+    padding: 0 1.4rem;
+}
+
+.km-meta > div:first-child {
+    padding-left: 0;
+}
+
+.km-meta > div + div {
+    border-left: 1px solid var(--km-line);
+}
+
+.km-meta dt {
+    margin-bottom: 0.35rem;
+    font-family: var(--km-mono);
+    font-size: 0.66rem;
+    letter-spacing: 0.16em;
+    color: var(--km-faint);
+}
+
+.km-meta dd {
+    margin: 0;
+    font-size: 0.9rem;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+}
+
+.km-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+}
+
+.km-status::before {
+    content: "";
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--km-accent);
+    opacity: 0.8;
+}
+
+/* ===== 內容紙張 ===== */
+.km-sheet {
+    padding: clamp(1.4rem, 5vw, 3.6rem);
+    background: var(--km-sheet);
+    border: 1px solid var(--km-line);
+    box-shadow: 0 30px 60px -60px rgba(52, 40, 20, 0.4);
+}
+
+.km-section {
+    margin-top: 3.4rem;
+}
+
+.km-section:first-child {
+    margin-top: 0;
+}
+
+.km-section-head {
+    display: flex;
+    align-items: baseline;
+    gap: 0.9rem;
+    margin-bottom: 1.6rem;
+}
+
+.km-num {
+    font-family: var(--km-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.12em;
+    color: var(--km-accent);
+}
+
+.km-section-head h2 {
+    font-family: var(--km-serif);
+    font-size: 1.5rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+}
+
+.km-section-head::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--km-line);
+    transform: translateY(-0.35rem);
+}
+
+/* ===== 公告 ===== */
+.km-notes {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2.2rem;
+}
+
+.km-note h3 {
+    margin-bottom: 0.9rem;
+    font-family: var(--km-mono);
+    font-size: 0.7rem;
+    font-weight: 500;
+    letter-spacing: 0.16em;
+    color: var(--km-muted);
+}
+
+.km-note ul {
+    list-style: none;
+}
+
+.km-note li {
+    position: relative;
+    padding-left: 1.1rem;
+    color: #3a362f;
+    font-size: 0.95rem;
+    line-height: 1.9;
+}
+
+.km-note li + li {
+    margin-top: 0.3rem;
+}
+
+.km-note li::before {
+    content: "—";
+    position: absolute;
+    left: 0;
+    color: var(--km-accent);
+    opacity: 0.7;
+}
+
+.km-note + .km-note {
+    padding-left: 2.2rem;
+    border-left: 1px solid var(--km-line);
+}
+
+.km-footnote {
+    margin-top: 1.6rem;
+    font-size: 0.78rem;
+    letter-spacing: 0.02em;
+    color: var(--km-muted);
+}
+
+/* ===== 照片 ===== */
+.km-figure {
+    margin: 0;
+}
+
+.km-figure img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 2px;
+    background: #efece4;
+    filter: saturate(0.75) contrast(1.03) sepia(0.06);
+    transition: filter 0.5s ease;
+}
+
+.km-figure:hover img {
+    filter: saturate(1) contrast(1.02) sepia(0);
+}
+
+.km-figure figcaption {
+    display: flex;
+    gap: 0.6rem;
+    margin-top: 0.7rem;
+    font-size: 0.82rem;
+    line-height: 1.6;
+    color: var(--km-muted);
+}
+
+.km-figure figcaption span {
+    padding-top: 0.1rem;
+    font-family: var(--km-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.08em;
+    color: var(--km-faint);
+}
+
+.km-photo-lead {
+    margin-bottom: 1.4rem;
+}
+
+.km-photo-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.4rem;
+}
+
+.km-subhead {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    margin: 2.6rem 0 1.1rem;
+    font-family: var(--km-serif);
+    font-size: 1.05rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: #3a362f;
+}
+
+.km-subhead::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--km-line);
+}
+
+.km-teacher-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 240px) minmax(0, 160px);
+    align-items: start;
+    gap: 1.6rem;
+}
+
+/* ===== 影片 ===== */
+.km-section-intro {
+    margin: -0.4rem 0 1.5rem;
+    font-size: 0.9rem;
+    line-height: 1.9;
+    color: var(--km-muted);
+}
+
+.km-videos {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.8rem 1.4rem;
+}
+
+.km-video {
+    margin: 0;
+}
+
+.km-video-frame {
+    position: relative;
+    display: block;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border-radius: 2px;
+    background: #16150f;
+}
+
+.km-video-frame img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0.88;
+    filter: saturate(0.85);
+    transition: opacity 0.3s ease, transform 0.5s ease;
+}
+
+.km-video-frame:hover img {
+    opacity: 1;
+    transform: scale(1.03);
+}
+
+.km-video-frame iframe {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+}
+
+.km-play {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+}
+
+.km-play span {
+    display: grid;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.8);
+    background: rgba(20, 18, 14, 0.35);
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+    transition: transform 0.25s ease, background 0.25s ease;
+}
+
+.km-video-frame:hover .km-play span {
+    transform: scale(1.08);
+    background: rgba(20, 18, 14, 0.55);
+}
+
+.km-play svg {
+    width: 14px;
+    height: 14px;
+    margin-left: 2px;
+    fill: #fff;
+}
+
+.km-video figcaption {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.8rem;
+    margin-top: 0.6rem;
+    font-size: 0.86rem;
+    color: #3a362f;
+}
+
+.km-video figcaption span {
+    flex: none;
+    padding-top: 0.1rem;
+    font-family: var(--km-mono);
+    font-size: 0.66rem;
+    letter-spacing: 0.06em;
+    color: var(--km-faint);
+}
+
+/* ===== 備註 ===== */
+.km-colophon {
+    font-size: 0.82rem;
+    line-height: 1.95;
+    color: var(--km-muted);
+}
+
+.km-colophon p + p {
+    margin-top: 0.5rem;
+}
+
+.km-colophon a {
+    color: var(--km-accent);
+    text-decoration: none;
+    border-bottom: 1px solid rgba(156, 63, 44, 0.35);
+    padding-bottom: 1px;
+}
+
+.km-colophon a:hover {
+    border-bottom-color: var(--km-accent);
+}
+
+/* ===== 頁尾 ===== */
+.kaimath-page footer {
+    font-size: 0.78rem;
+    color: var(--km-muted);
+    opacity: 0.85;
+}
+
+/* ===== 焦點樣式 ===== */
+.kaimath-page a:focus-visible,
+.kaimath-page button:focus-visible {
+    outline: 2px solid var(--km-accent);
+    outline-offset: 3px;
+}
+
+/* ===== 手機 ===== */
+@media (max-width: 680px) {
+    .kaimath-page {
+        padding: 0.8rem;
+    }
+
+    .kaimath-page .navbar {
+        border-radius: 20px;
+        padding: 0.7rem 1.1rem;
+    }
+
+    .kaimath-page .nav-links.show {
+        background: rgba(255, 253, 248, 0.98);
+        border: 1px solid var(--km-line);
+        border-radius: 20px;
+        box-shadow: 0 20px 40px -20px rgba(0, 0, 0, 0.2);
+    }
+
+    .km-main {
+        padding-top: 1rem;
+    }
+
+    .km-hero {
+        padding: 0 1.1rem;
+    }
+
+    .km-meta {
+        grid-template-columns: 1fr;
+        padding: 0.2rem 0;
+    }
+
+    .km-meta > div {
+        padding: 0.7rem 0;
+    }
+
+    .km-meta > div + div {
+        border-left: 0;
+        border-top: 1px solid var(--km-line);
+    }
+
+    .km-notes {
+        grid-template-columns: 1fr;
+        gap: 1.6rem;
+    }
+
+    .km-note + .km-note {
+        padding-top: 1.6rem;
+        padding-left: 0;
+        border-left: 0;
+        border-top: 1px solid var(--km-line);
+    }
+
+    .km-photo-grid,
+    .km-videos {
+        grid-template-columns: 1fr;
+    }
+
+    .km-teacher-grid {
+        grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+        gap: 1rem;
+    }
+
+    .km-section {
+        margin-top: 2.6rem;
+    }
+
+    .km-section-head h2 {
+        font-size: 1.3rem;
+    }
+
+    .km-sheet {
+        padding: 1.3rem 1.1rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .km-figure img,
+    .km-video-frame img,
+    .km-play span {
+        transition: none;
+    }
+
+    .km-video-frame:hover img {
+        transform: none;
+    }
+}

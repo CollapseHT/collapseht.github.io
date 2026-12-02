@@ -365,6 +365,17 @@ h1 {
     width: 1.2rem;
 }
 
+.stat-badge-link {
+    text-decoration: none;
+    transition: background 0.2s, color 0.2s, transform 0.2s;
+}
+
+.stat-badge-link:hover {
+    background: #fff0f5;
+    color: #a21caf;
+    transform: translateY(-2px);
+}
+
 .info-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
