@@ -1,0 +1,800 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>傳說釣魚祭 ‧ Legend 1.6 伺服器</title>
+  <meta name="description" content="Legend 1.6 傳說釣魚祭：水域與魚種、釣竿升級、兌換商店、里程碑與全水域傳說收藏。">
+  <meta name="theme-color" content="#0f766e">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/css/legend.css">
+  <script src="assets/js/legend.js" defer></script>
+</head>
+<body id="top">
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="index.html">Legend 1.6 伺服器</a>
+      <nav class="nav" aria-label="Legend 頁面">
+        <a href="index.html">資源包</a>
+        <a href="boxes.html">箱子活動</a>
+        <a href="flips.html">翻牌活動</a>
+        <a href="rules.html">伺服器規則</a>
+        <a href="fishing.html" class="active" aria-current="page">釣魚祭</a>
+        <a class="back" href="../index.html">回個人網站</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <!-- AUTO:LEGEND_FISHING:START -->
+    <script type="application/json" data-legend-config>
+      {
+        "eyebrow": "Legend 1.6 · 限時活動",
+        "title": "傳說釣魚祭",
+        "lead": "60 天活動：用魚餌在各水域釣魚，兌換 SP、GASH、主槍與道具，升級釣竿提高稀有魚機率。",
+        "pills": [
+          "期間 60 天",
+          "每日上限 500 次",
+          "魚餌上限 2,000",
+          "里程碑 15 檔"
+        ],
+        "introTitle": "活動簡介",
+        "intro": "用魚餌在各水域釣魚，收集魚獲兌換 SP、GASH、主槍與道具；升級釣竿提高稀有魚機率，並挑戰 15 檔里程碑與全水域傳說收藏。越早開始，能累積的釣魚次數越多。",
+        "stepsTitle": "怎麼玩",
+        "stepsSub": "四個步驟：先領魚餌，再挑水域，最後把魚獲換成獎勵。",
+        "steps": [
+          {
+            "title": "每日任務 / 魚餌補給",
+            "text": "取得魚餌，持有上限 2,000 個；也可以用魚獲在商店換魚餌。"
+          },
+          {
+            "title": "選水域釣魚",
+            "text": "每次可釣 1 / 10 / 100 次，魚餌成本 1～3 個／次。"
+          },
+          {
+            "title": "魚獲機率",
+            "text": "普通 65%、稀有 25%、史詩 9%、傳說 1%；釣竿加成直接加在基礎機率上。"
+          },
+          {
+            "title": "累積釣魚次數",
+            "text": "解鎖新水域與新釣竿，並領取里程碑獎勵。"
+          }
+        ],
+        "routesTitle": "四條路線",
+        "routes": [
+          {
+            "name": "釣竿升級",
+            "text": "L1 → L10，雙倍與稀有以上機率一路提升。"
+          },
+          {
+            "name": "兌換商店",
+            "text": "魚獲換 SP、GASH、主槍與補給，還有每月限定的 EX 補給。"
+          },
+          {
+            "name": "里程碑",
+            "text": "依累積釣魚次數發放，共 15 檔。"
+          },
+          {
+            "name": "傳說收藏",
+            "text": "集滿六種傳說魚，換變異幽靈離子槍（永久）。"
+          }
+        ],
+        "watersTitle": "水域與魚種",
+        "watersSub": "共 6 個水域；魚餌成本 1～3 個／次，解鎖條件看累積釣魚次數。",
+        "waters": [
+          {
+            "name": "新手池塘",
+            "unlock": "0 次",
+            "bait": "1",
+            "fish": [
+              {
+                "name": "鯉魚",
+                "rarity": "普通"
+              },
+              {
+                "name": "鯽魚",
+                "rarity": "稀有"
+              },
+              {
+                "name": "金魚",
+                "rarity": "史詩"
+              },
+              {
+                "name": "黃金鯉魚",
+                "rarity": "傳說"
+              }
+            ]
+          },
+          {
+            "name": "翡翠湖",
+            "unlock": "200 次",
+            "bait": "1",
+            "fish": [
+              {
+                "name": "鱸魚",
+                "rarity": "普通"
+              },
+              {
+                "name": "鱒魚",
+                "rarity": "稀有"
+              },
+              {
+                "name": "翡翠魚",
+                "rarity": "史詩"
+              },
+              {
+                "name": "翡翠龍魚",
+                "rarity": "傳說"
+              }
+            ]
+          },
+          {
+            "name": "黃金河流",
+            "unlock": "500 次",
+            "bait": "1",
+            "fish": [
+              {
+                "name": "鯰魚",
+                "rarity": "普通"
+              },
+              {
+                "name": "鱘魚",
+                "rarity": "稀有"
+              },
+              {
+                "name": "黃金鱘魚",
+                "rarity": "史詩"
+              },
+              {
+                "name": "黃金龍魚",
+                "rarity": "傳說"
+              }
+            ]
+          },
+          {
+            "name": "神秘海灣",
+            "unlock": "1,000 次",
+            "bait": "2",
+            "fish": [
+              {
+                "name": "吞拿魚",
+                "rarity": "普通"
+              },
+              {
+                "name": "劍魚",
+                "rarity": "稀有"
+              },
+              {
+                "name": "魔鬼魚",
+                "rarity": "史詩"
+              },
+              {
+                "name": "幻影魚",
+                "rarity": "傳說"
+              }
+            ]
+          },
+          {
+            "name": "深淵海域",
+            "unlock": "2,000 次",
+            "bait": "2",
+            "fish": [
+              {
+                "name": "深海鮟鱇魚",
+                "rarity": "普通"
+              },
+              {
+                "name": "巨型章魚",
+                "rarity": "稀有"
+              },
+              {
+                "name": "深淵鯊魚",
+                "rarity": "史詩"
+              },
+              {
+                "name": "深海魔龍",
+                "rarity": "傳說"
+              }
+            ]
+          },
+          {
+            "name": "傳說禁地",
+            "unlock": "4,000 次",
+            "bait": "3",
+            "fish": [
+              {
+                "name": "水晶魚",
+                "rarity": "普通"
+              },
+              {
+                "name": "烈焰魚",
+                "rarity": "稀有"
+              },
+              {
+                "name": "暗黑龍魚",
+                "rarity": "史詩"
+              },
+              {
+                "name": "傳說海神",
+                "rarity": "傳說"
+              },
+              {
+                "name": "CHT's ??????",
+                "rarity": "傳說"
+              }
+            ]
+          }
+        ],
+        "rodsTitle": "釣竿升級",
+        "rodsSub": "加成直接加在基礎機率上：L10 的傳說 +1%，讓 1% 變成 2%。",
+        "rods": [
+          {
+            "level": "L1",
+            "unlock": "0",
+            "double": "0%",
+            "rare": "0%",
+            "epic": "0%",
+            "legend": "0%",
+            "mats": "–"
+          },
+          {
+            "level": "L2",
+            "unlock": "200",
+            "double": "5%",
+            "rare": "0%",
+            "epic": "0%",
+            "legend": "0%",
+            "mats": "鯉魚 ×30"
+          },
+          {
+            "level": "L3",
+            "unlock": "500",
+            "double": "8%",
+            "rare": "0%",
+            "epic": "0%",
+            "legend": "0%",
+            "mats": "鯉魚 ×60 + 鯽魚 ×20"
+          },
+          {
+            "level": "L4",
+            "unlock": "1,000",
+            "double": "10%",
+            "rare": "0%",
+            "epic": "0%",
+            "legend": "0%",
+            "mats": "鯉魚 ×100 + 鱸魚 ×50 + 翡翠魚 ×10"
+          },
+          {
+            "level": "L5",
+            "unlock": "1,800",
+            "double": "12%",
+            "rare": "0%",
+            "epic": "0%",
+            "legend": "0%",
+            "mats": "鱸魚 ×80 + 鯰魚 ×60 + 鱘魚 ×20"
+          },
+          {
+            "level": "L6",
+            "unlock": "2,800",
+            "double": "15%",
+            "rare": "1%",
+            "epic": "0%",
+            "legend": "0%",
+            "mats": "鯰魚 ×100 + 吞拿魚 ×60 + 黃金鱘魚 ×10"
+          },
+          {
+            "level": "L7",
+            "unlock": "4,200",
+            "double": "18%",
+            "rare": "2%",
+            "epic": "1%",
+            "legend": "0%",
+            "mats": "吞拿魚 ×100 + 劍魚 ×35 + 魔鬼魚 ×10"
+          },
+          {
+            "level": "L8",
+            "unlock": "6,000",
+            "double": "20%",
+            "rare": "3%",
+            "epic": "2%",
+            "legend": "0%",
+            "mats": "吞拿魚 ×100 + 深海鮟鱇魚 ×80 + 深淵鯊魚 ×10"
+          },
+          {
+            "level": "L9",
+            "unlock": "8,500",
+            "double": "25%",
+            "rare": "5%",
+            "epic": "3%",
+            "legend": "0%",
+            "mats": "深海鮟鱇魚 ×150 + 巨型章魚 ×50 + 水晶魚 ×60"
+          },
+          {
+            "level": "L10",
+            "unlock": "12,000",
+            "double": "30%",
+            "rare": "5%",
+            "epic": "5%",
+            "legend": "1%",
+            "mats": "水晶魚 ×200 + 烈焰魚 ×60 + 暗黑龍魚 ×15 + 傳說海神 ×1"
+          }
+        ],
+        "shopTitle": "兌換商店",
+        "shopSub": "需求為魚的數量；每日 / 每週 / 每月 / 每季 為兌換次數上限。",
+        "shop": [
+          {
+            "no": "1",
+            "name": "魚餌補給I",
+            "need": "鯉魚 ×50 + 鯽魚 ×20",
+            "reward": "魚餌 ×300",
+            "daily": "1",
+            "weekly": "–",
+            "monthly": "–",
+            "season": "–"
+          },
+          {
+            "no": "2",
+            "name": "魚餌補給II",
+            "need": "吞拿魚 ×50 + 劍魚 ×20",
+            "reward": "魚餌 ×300",
+            "daily": "1",
+            "weekly": "–",
+            "monthly": "–",
+            "season": "–"
+          },
+          {
+            "no": "3",
+            "name": "魚餌補給III",
+            "need": "水晶魚 ×50 + 烈焰魚 ×20",
+            "reward": "魚餌 ×500",
+            "daily": "–",
+            "weekly": "2",
+            "monthly": "–",
+            "season": "–"
+          },
+          {
+            "no": "4",
+            "name": "SP補給I",
+            "need": "鯉魚 ×25 + 鱸魚 ×25",
+            "reward": "SP ×5000",
+            "daily": "5",
+            "weekly": "–",
+            "monthly": "–",
+            "season": "–"
+          },
+          {
+            "no": "5",
+            "name": "SP補給II",
+            "need": "鯰魚 ×30 + 吞拿魚 ×35",
+            "reward": "SP ×10000",
+            "daily": "–",
+            "weekly": "5",
+            "monthly": "–",
+            "season": "–"
+          },
+          {
+            "no": "6",
+            "name": "SP補給III",
+            "need": "深海鮟鱇魚 ×35 + 水晶魚 ×40",
+            "reward": "SP ×20000",
+            "daily": "–",
+            "weekly": "5",
+            "monthly": "–",
+            "season": "–"
+          },
+          {
+            "no": "7",
+            "name": "GASH補給I",
+            "need": "鯽魚 ×20 + 鱒魚 ×20",
+            "reward": "GASH ×5",
+            "daily": "5",
+            "weekly": "–",
+            "monthly": "–",
+            "season": "–"
+          },
+          {
+            "no": "8",
+            "name": "GASH補給II",
+            "need": "鱘魚 ×25 + 劍魚 ×25",
+            "reward": "GASH ×10",
+            "daily": "–",
+            "weekly": "5",
+            "monthly": "–",
+            "season": "–"
+          },
+          {
+            "no": "9",
+            "name": "GASH補給III",
+            "need": "巨型章魚 ×30 + 烈焰魚 ×30",
+            "reward": "GASH ×20",
+            "daily": "–",
+            "weekly": "5",
+            "monthly": "–",
+            "season": "–"
+          },
+          {
+            "no": "10",
+            "name": "道具補給I",
+            "need": "金魚 ×12 + 翡翠魚 ×12",
+            "reward": "福袋 ×3",
+            "daily": "5",
+            "weekly": "–",
+            "monthly": "–",
+            "season": "–"
+          },
+          {
+            "no": "11",
+            "name": "道具補給II",
+            "need": "黃金鱘魚 ×12 + 魔鬼魚 ×12",
+            "reward": "攻擊寶石 ×3",
+            "daily": "1",
+            "weekly": "–",
+            "monthly": "–",
+            "season": "–"
+          },
+          {
+            "no": "12",
+            "name": "道具補給III",
+            "need": "深淵鯊魚 ×12 + 暗黑龍魚 ×12",
+            "reward": "刀具補給箱 ×1",
+            "daily": "–",
+            "weekly": "–",
+            "monthly": "1",
+            "season": "–"
+          },
+          {
+            "no": "13",
+            "name": "道具補給EX-I",
+            "need": "黃金鯉魚 ×15 + 翡翠龍魚 ×15 + 黃金龍魚 ×15",
+            "reward": "等級突破卡(不可交易) ×1",
+            "daily": "–",
+            "weekly": "–",
+            "monthly": "1",
+            "season": "–"
+          },
+          {
+            "no": "14",
+            "name": "道具補給EX-II",
+            "need": "幻影魚 ×5 + 深海魔龍 ×5 + 傳說海神 ×5",
+            "reward": "槍械補給箱(稀有) ×1",
+            "daily": "–",
+            "weekly": "–",
+            "monthly": "1",
+            "season": "–"
+          },
+          {
+            "no": "15",
+            "name": "全水域傳說收藏獎勵",
+            "need": "黃金鯉魚 ×80 + 翡翠龍魚 ×75 + 黃金龍魚 ×70 + 幻影魚 ×55 + 深海魔龍 ×50 + 傳說海神 ×45",
+            "reward": "變異幽靈離子槍 ×1（永久）",
+            "daily": "–",
+            "weekly": "–",
+            "monthly": "–",
+            "season": "1"
+          }
+        ],
+        "milestonesTitle": "里程碑",
+        "milestonesSub": "依累積釣魚次數發放，共 15 檔；第 1 檔只要 50 次就能領 200 餌。",
+        "milestones": [
+          {
+            "count": "50",
+            "reward": "啟動魚餌 ×200"
+          },
+          {
+            "count": "200",
+            "reward": "10,000 SP"
+          },
+          {
+            "count": "500",
+            "reward": "10 GASH"
+          },
+          {
+            "count": "1,000",
+            "reward": "變異AT4 3天"
+          },
+          {
+            "count": "1,700",
+            "reward": "M32改 7天"
+          },
+          {
+            "count": "2,600",
+            "reward": "攻擊寶石 ×5"
+          },
+          {
+            "count": "3,800",
+            "reward": "潘多拉-改 7天"
+          },
+          {
+            "count": "5,300",
+            "reward": "25,000 SP"
+          },
+          {
+            "count": "7,000",
+            "reward": "30 GASH"
+          },
+          {
+            "count": "9,000",
+            "reward": "T7 7天"
+          },
+          {
+            "count": "11,500",
+            "reward": "等級突破卡I(不可交易)"
+          },
+          {
+            "count": "14,500",
+            "reward": "50,000 SP"
+          },
+          {
+            "count": "17,500",
+            "reward": "50 GASH"
+          },
+          {
+            "count": "20,500",
+            "reward": "等級突破卡I(不可交易)"
+          },
+          {
+            "count": "24,000",
+            "reward": "噩夢1.2倍傷"
+          }
+        ],
+        "collectionTitle": "全水域傳說收藏",
+        "collectionSub": "集滿六種傳說魚，可領變異幽靈離子槍 ×1（永久），每季限 1 次。",
+        "collection": [
+          {
+            "name": "黃金鯉魚",
+            "need": "×80"
+          },
+          {
+            "name": "翡翠龍魚",
+            "need": "×75"
+          },
+          {
+            "name": "黃金龍魚",
+            "need": "×70"
+          },
+          {
+            "name": "幻影魚",
+            "need": "×55"
+          },
+          {
+            "name": "深海魔龍",
+            "need": "×50"
+          },
+          {
+            "name": "傳說海神",
+            "need": "×45"
+          }
+        ],
+        "tradeoffTitle": "取捨：收藏 vs 道具補給 EX",
+        "tradeoff": "每天釣滿 500 次，60 天約有 480 條傳說魚；全水域收藏需要 375 條，道具補給 EX-I 每次 45 條、EX-II 每次 15 條（每月 1 次）。兩邊全拿要 495 條，超過總產量——想集滿收藏就得少換 EX，反之亦然。",
+        "notesTitle": "小提醒",
+        "notes": [
+          "魚餌上限 2,000，接近上限前先釣掉，不然領補給會浪費。",
+          "每日釣魚上限 500 次，記得每天釣滿。",
+          "前 3 個水域的魚餌成本最低（1 個／次），前期優先在這裡累積釣魚次數。",
+          "里程碑第 1 檔只要 50 次就能領 200 餌，開場先衝。"
+        ]
+      }
+    </script>
+    <section class="hero">
+      <p class="eyebrow">Legend 1.6 · 限時活動</p>
+      <h1>傳說釣魚祭</h1>
+      <p class="lead">60 天活動：用魚餌在各水域釣魚，兌換 SP、GASH、主槍與道具，升級釣竿提高稀有魚機率。</p>
+      <div class="pills">
+        <span class="pill is-static">期間 60 天</span>
+        <span class="pill is-static">每日上限 500 次</span>
+        <span class="pill is-static">魚餌上限 2,000</span>
+        <span class="pill is-static">里程碑 15 檔</span>
+      </div>
+    </section>
+
+    <section class="card" id="intro" aria-labelledby="intro-title">
+      <h2 class="card-title" id="intro-title">活動簡介</h2>
+      <p class="card-sub">用魚餌在各水域釣魚，收集魚獲兌換 SP、GASH、主槍與道具；升級釣竿提高稀有魚機率，並挑戰 15 檔里程碑與全水域傳說收藏。越早開始，能累積的釣魚次數越多。</p>
+    </section>
+
+    <section class="card" id="steps" aria-labelledby="steps-title">
+      <h2 class="card-title" id="steps-title">怎麼玩</h2>
+      <p class="card-sub">四個步驟：先領魚餌，再挑水域，最後把魚獲換成獎勵。</p>
+      <div class="steps">
+        <div class="step">
+          <span class="step-num">1</span>
+          <div>
+            <p><strong>每日任務 / 魚餌補給</strong></p>
+            <p>取得魚餌，持有上限 2,000 個；也可以用魚獲在商店換魚餌。</p>
+          </div>
+        </div>
+        <div class="step">
+          <span class="step-num">2</span>
+          <div>
+            <p><strong>選水域釣魚</strong></p>
+            <p>每次可釣 1 / 10 / 100 次，魚餌成本 1～3 個／次。</p>
+          </div>
+        </div>
+        <div class="step">
+          <span class="step-num">3</span>
+          <div>
+            <p><strong>魚獲機率</strong></p>
+            <p>普通 65%、稀有 25%、史詩 9%、傳說 1%；釣竿加成直接加在基礎機率上。</p>
+          </div>
+        </div>
+        <div class="step">
+          <span class="step-num">4</span>
+          <div>
+            <p><strong>累積釣魚次數</strong></p>
+            <p>解鎖新水域與新釣竿，並領取里程碑獎勵。</p>
+          </div>
+        </div>
+      </div>
+      <div class="subcard">
+        <h3>四條路線</h3>
+        <div class="mode-grid three">
+          <div class="mode">
+            <h3>釣竿升級</h3>
+            <p>L1 → L10，雙倍與稀有以上機率一路提升。</p>
+          </div>
+          <div class="mode">
+            <h3>兌換商店</h3>
+            <p>魚獲換 SP、GASH、主槍與補給，還有每月限定的 EX 補給。</p>
+          </div>
+          <div class="mode">
+            <h3>里程碑</h3>
+            <p>依累積釣魚次數發放，共 15 檔。</p>
+          </div>
+          <div class="mode">
+            <h3>傳說收藏</h3>
+            <p>集滿六種傳說魚，換變異幽靈離子槍（永久）。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" id="waters" aria-labelledby="waters-title">
+      <h2 class="card-title" id="waters-title">水域與魚種</h2>
+      <p class="card-sub">共 6 個水域；魚餌成本 1～3 個／次，解鎖條件看累積釣魚次數。</p>
+      <div class="table-wrap">
+        <table class="center">
+          <thead><tr><th>水域</th><th>解鎖（累積釣魚）</th><th>魚餌／次</th><th>可能魚獲</th></tr></thead>
+          <tbody>
+            <tr><td><strong>新手池塘</strong></td><td>0 次</td><td>1</td><td class="fish-cell"><span class="fish fish-r0">鯉魚</span><span class="fish fish-r1">鯽魚</span><span class="fish fish-r2">金魚</span><span class="fish fish-r3">黃金鯉魚</span></td></tr>
+            <tr><td><strong>翡翠湖</strong></td><td>200 次</td><td>1</td><td class="fish-cell"><span class="fish fish-r0">鱸魚</span><span class="fish fish-r1">鱒魚</span><span class="fish fish-r2">翡翠魚</span><span class="fish fish-r3">翡翠龍魚</span></td></tr>
+            <tr><td><strong>黃金河流</strong></td><td>500 次</td><td>1</td><td class="fish-cell"><span class="fish fish-r0">鯰魚</span><span class="fish fish-r1">鱘魚</span><span class="fish fish-r2">黃金鱘魚</span><span class="fish fish-r3">黃金龍魚</span></td></tr>
+            <tr><td><strong>神秘海灣</strong></td><td>1,000 次</td><td>2</td><td class="fish-cell"><span class="fish fish-r0">吞拿魚</span><span class="fish fish-r1">劍魚</span><span class="fish fish-r2">魔鬼魚</span><span class="fish fish-r3">幻影魚</span></td></tr>
+            <tr><td><strong>深淵海域</strong></td><td>2,000 次</td><td>2</td><td class="fish-cell"><span class="fish fish-r0">深海鮟鱇魚</span><span class="fish fish-r1">巨型章魚</span><span class="fish fish-r2">深淵鯊魚</span><span class="fish fish-r3">深海魔龍</span></td></tr>
+            <tr><td><strong>傳說禁地</strong></td><td>4,000 次</td><td>3</td><td class="fish-cell"><span class="fish fish-r0">水晶魚</span><span class="fish fish-r1">烈焰魚</span><span class="fish fish-r2">暗黑龍魚</span><span class="fish fish-r3">傳說海神</span><span class="fish fish-r3">CHT's ??????</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card" id="rods" aria-labelledby="rods-title">
+      <h2 class="card-title" id="rods-title">釣竿升級</h2>
+      <p class="card-sub">加成直接加在基礎機率上：L10 的傳說 +1%，讓 1% 變成 2%。</p>
+      <div class="table-wrap">
+        <table class="center">
+          <thead><tr><th>級</th><th>解鎖釣魚</th><th>雙倍</th><th>稀有+</th><th>史詩+</th><th>傳說+</th><th>升級材料</th></tr></thead>
+          <tbody>
+            <tr><td><strong>L1</strong></td><td>0</td><td>0%</td><td>0%</td><td>0%</td><td>0%</td><td>–</td></tr>
+            <tr><td><strong>L2</strong></td><td>200</td><td>5%</td><td>0%</td><td>0%</td><td>0%</td><td>鯉魚 ×30</td></tr>
+            <tr><td><strong>L3</strong></td><td>500</td><td>8%</td><td>0%</td><td>0%</td><td>0%</td><td>鯉魚 ×60 + 鯽魚 ×20</td></tr>
+            <tr><td><strong>L4</strong></td><td>1,000</td><td>10%</td><td>0%</td><td>0%</td><td>0%</td><td>鯉魚 ×100 + 鱸魚 ×50 + 翡翠魚 ×10</td></tr>
+            <tr><td><strong>L5</strong></td><td>1,800</td><td>12%</td><td>0%</td><td>0%</td><td>0%</td><td>鱸魚 ×80 + 鯰魚 ×60 + 鱘魚 ×20</td></tr>
+            <tr><td><strong>L6</strong></td><td>2,800</td><td>15%</td><td>1%</td><td>0%</td><td>0%</td><td>鯰魚 ×100 + 吞拿魚 ×60 + 黃金鱘魚 ×10</td></tr>
+            <tr><td><strong>L7</strong></td><td>4,200</td><td>18%</td><td>2%</td><td>1%</td><td>0%</td><td>吞拿魚 ×100 + 劍魚 ×35 + 魔鬼魚 ×10</td></tr>
+            <tr><td><strong>L8</strong></td><td>6,000</td><td>20%</td><td>3%</td><td>2%</td><td>0%</td><td>吞拿魚 ×100 + 深海鮟鱇魚 ×80 + 深淵鯊魚 ×10</td></tr>
+            <tr><td><strong>L9</strong></td><td>8,500</td><td>25%</td><td>5%</td><td>3%</td><td>0%</td><td>深海鮟鱇魚 ×150 + 巨型章魚 ×50 + 水晶魚 ×60</td></tr>
+            <tr><td><strong>L10</strong></td><td>12,000</td><td>30%</td><td>5%</td><td>5%</td><td>1%</td><td>水晶魚 ×200 + 烈焰魚 ×60 + 暗黑龍魚 ×15 + 傳說海神 ×1</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card" id="shop" aria-labelledby="shop-title">
+      <h2 class="card-title" id="shop-title">兌換商店</h2>
+      <p class="card-sub">需求為魚的數量；每日 / 每週 / 每月 / 每季 為兌換次數上限。</p>
+      <div class="table-wrap">
+        <table class="center">
+          <thead><tr><th>#</th><th>兌換</th><th>需求（魚）</th><th>獎勵</th><th>每日</th><th>每週</th><th>每月</th><th>每季</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td><strong>魚餌補給I</strong></td><td>鯉魚 ×50 + 鯽魚 ×20</td><td>魚餌 ×300</td><td>1</td><td>–</td><td>–</td><td>–</td></tr>
+            <tr><td>2</td><td><strong>魚餌補給II</strong></td><td>吞拿魚 ×50 + 劍魚 ×20</td><td>魚餌 ×300</td><td>1</td><td>–</td><td>–</td><td>–</td></tr>
+            <tr><td>3</td><td><strong>魚餌補給III</strong></td><td>水晶魚 ×50 + 烈焰魚 ×20</td><td>魚餌 ×500</td><td>–</td><td>2</td><td>–</td><td>–</td></tr>
+            <tr><td>4</td><td><strong>SP補給I</strong></td><td>鯉魚 ×25 + 鱸魚 ×25</td><td>SP ×5000</td><td>5</td><td>–</td><td>–</td><td>–</td></tr>
+            <tr><td>5</td><td><strong>SP補給II</strong></td><td>鯰魚 ×30 + 吞拿魚 ×35</td><td>SP ×10000</td><td>–</td><td>5</td><td>–</td><td>–</td></tr>
+            <tr><td>6</td><td><strong>SP補給III</strong></td><td>深海鮟鱇魚 ×35 + 水晶魚 ×40</td><td>SP ×20000</td><td>–</td><td>5</td><td>–</td><td>–</td></tr>
+            <tr><td>7</td><td><strong>GASH補給I</strong></td><td>鯽魚 ×20 + 鱒魚 ×20</td><td>GASH ×5</td><td>5</td><td>–</td><td>–</td><td>–</td></tr>
+            <tr><td>8</td><td><strong>GASH補給II</strong></td><td>鱘魚 ×25 + 劍魚 ×25</td><td>GASH ×10</td><td>–</td><td>5</td><td>–</td><td>–</td></tr>
+            <tr><td>9</td><td><strong>GASH補給III</strong></td><td>巨型章魚 ×30 + 烈焰魚 ×30</td><td>GASH ×20</td><td>–</td><td>5</td><td>–</td><td>–</td></tr>
+            <tr><td>10</td><td><strong>道具補給I</strong></td><td>金魚 ×12 + 翡翠魚 ×12</td><td>福袋 ×3</td><td>5</td><td>–</td><td>–</td><td>–</td></tr>
+            <tr><td>11</td><td><strong>道具補給II</strong></td><td>黃金鱘魚 ×12 + 魔鬼魚 ×12</td><td>攻擊寶石 ×3</td><td>1</td><td>–</td><td>–</td><td>–</td></tr>
+            <tr><td>12</td><td><strong>道具補給III</strong></td><td>深淵鯊魚 ×12 + 暗黑龍魚 ×12</td><td>刀具補給箱 ×1</td><td>–</td><td>–</td><td>1</td><td>–</td></tr>
+            <tr><td>13</td><td><strong>道具補給EX-I</strong></td><td>黃金鯉魚 ×15 + 翡翠龍魚 ×15 + 黃金龍魚 ×15</td><td>等級突破卡(不可交易) ×1</td><td>–</td><td>–</td><td>1</td><td>–</td></tr>
+            <tr><td>14</td><td><strong>道具補給EX-II</strong></td><td>幻影魚 ×5 + 深海魔龍 ×5 + 傳說海神 ×5</td><td>槍械補給箱(稀有) ×1</td><td>–</td><td>–</td><td>1</td><td>–</td></tr>
+            <tr><td>15</td><td><strong>全水域傳說收藏獎勵</strong></td><td>黃金鯉魚 ×80 + 翡翠龍魚 ×75 + 黃金龍魚 ×70 + 幻影魚 ×55 + 深海魔龍 ×50 + 傳說海神 ×45</td><td>變異幽靈離子槍 ×1（永久）</td><td>–</td><td>–</td><td>–</td><td>1</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card" id="milestones" aria-labelledby="milestones-title">
+      <h2 class="card-title" id="milestones-title">里程碑</h2>
+      <p class="card-sub">依累積釣魚次數發放，共 15 檔；第 1 檔只要 50 次就能領 200 餌。</p>
+      <div class="table-wrap">
+        <table class="center">
+          <thead><tr><th>檔</th><th>累積釣魚</th><th>獎勵</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>50</td><td>啟動魚餌 ×200</td></tr>
+            <tr><td>2</td><td>200</td><td>10,000 SP</td></tr>
+            <tr><td>3</td><td>500</td><td>10 GASH</td></tr>
+            <tr><td>4</td><td>1,000</td><td>變異AT4 3天</td></tr>
+            <tr><td>5</td><td>1,700</td><td>M32改 7天</td></tr>
+            <tr><td>6</td><td>2,600</td><td>攻擊寶石 ×5</td></tr>
+            <tr><td>7</td><td>3,800</td><td>潘多拉-改 7天</td></tr>
+            <tr><td>8</td><td>5,300</td><td>25,000 SP</td></tr>
+            <tr><td>9</td><td>7,000</td><td>30 GASH</td></tr>
+            <tr><td>10</td><td>9,000</td><td>T7 7天</td></tr>
+            <tr><td>11</td><td>11,500</td><td>等級突破卡I(不可交易)</td></tr>
+            <tr><td>12</td><td>14,500</td><td>50,000 SP</td></tr>
+            <tr><td>13</td><td>17,500</td><td>50 GASH</td></tr>
+            <tr><td>14</td><td>20,500</td><td>等級突破卡I(不可交易)</td></tr>
+            <tr><td>15</td><td>24,000</td><td>噩夢1.2倍傷</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card" id="collection" aria-labelledby="collection-title">
+      <h2 class="card-title" id="collection-title">全水域傳說收藏</h2>
+      <p class="card-sub">集滿六種傳說魚，可領變異幽靈離子槍 ×1（永久），每季限 1 次。</p>
+      <div class="mode-grid three">
+        <div class="mode">
+          <h3>黃金鯉魚</h3>
+          <p>×80</p>
+        </div>
+        <div class="mode">
+          <h3>翡翠龍魚</h3>
+          <p>×75</p>
+        </div>
+        <div class="mode">
+          <h3>黃金龍魚</h3>
+          <p>×70</p>
+        </div>
+        <div class="mode">
+          <h3>幻影魚</h3>
+          <p>×55</p>
+        </div>
+        <div class="mode">
+          <h3>深海魔龍</h3>
+          <p>×50</p>
+        </div>
+        <div class="mode">
+          <h3>傳說海神</h3>
+          <p>×45</p>
+        </div>
+      </div>
+      <div class="subcard">
+        <h3>取捨：收藏 vs 道具補給 EX</h3>
+        <p>每天釣滿 500 次，60 天約有 480 條傳說魚；全水域收藏需要 375 條，道具補給 EX-I 每次 45 條、EX-II 每次 15 條（每月 1 次）。兩邊全拿要 495 條，超過總產量——想集滿收藏就得少換 EX，反之亦然。</p>
+      </div>
+    </section>
+
+    <section class="card" id="notes" aria-labelledby="notes-title">
+      <h2 class="card-title" id="notes-title">小提醒</h2>
+      <ol class="note-list">
+        <li>魚餌上限 2,000，接近上限前先釣掉，不然領補給會浪費。</li>
+        <li>每日釣魚上限 500 次，記得每天釣滿。</li>
+        <li>前 3 個水域的魚餌成本最低（1 個／次），前期優先在這裡累積釣魚次數。</li>
+        <li>里程碑第 1 檔只要 50 次就能領 200 餌，開場先衝。</li>
+      </ol>
+    </section>
+
+    <div class="to-top"><a class="btn ghost small" href="#top">回到頂層</a></div>
+    <!-- AUTO:LEGEND_FISHING:END -->
+  </main>
+
+  <footer class="site-footer">
+    <p>original legend by kdghrh, custom updated by CollapseHT</p>
+    <p><a href="../index.html">← 回到子彈の貓窩</a></p>
+  </footer>
+</body>
+</html>

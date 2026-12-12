@@ -527,10 +527,34 @@ audio { width: 100%; max-width: 280px; height: 38px; }
 
 .to-top { margin-top: 22px; }
 
+/* ---------- 釣魚祭 ---------- */
+.pills { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 14px 0 0; }
+.pill.is-static { cursor: default; }
+.fish-cell { text-align: left; }
+.fish {
+  display: inline-block;
+  margin: 2px 3px;
+  padding: 2px 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #f8fafc;
+  color: var(--ink-soft);
+  font-size: 0.78rem;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+.fish-r1 { background: #ecfeff; border-color: #a5f3fc; color: #0e7490; }
+.fish-r2 { background: #f5f3ff; border-color: #ddd6fe; color: #6d28d9; }
+.fish-r3 { background: #fffbeb; border-color: #fde68a; color: #b45309; font-weight: 700; }
+.mode-grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.note-list { margin: 0; padding-left: 22px; text-align: left; color: var(--ink-soft); font-size: 0.9rem; line-height: 1.9; }
+.note-list li { margin: 4px 0; }
+
 /* ---------- 手機 ---------- */
 @media (max-width: 720px) {
   .link-grid, .dl-grid, .chest-grid, .audio-pair { grid-template-columns: minmax(0, 1fr); }
   .mode-grid.four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mode-grid.three { grid-template-columns: minmax(0, 1fr); }
   .card { padding: 22px 18px; }
   .hero { padding-top: 36px; }
   .logo-strip img { width: 60px; height: 60px; border-radius: 12px; }
