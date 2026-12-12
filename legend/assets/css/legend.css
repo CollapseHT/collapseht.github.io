@@ -550,6 +550,27 @@ audio { width: 100%; max-width: 280px; height: 38px; }
 .fish-r3 { background: #b45309; border-color: #b45309; color: #ffffff; font-weight: 700; }
 .fish-legend { margin: 14px 0 0; text-align: center; color: var(--muted); font-size: 0.82rem; line-height: 2; }
 .fish-legend .fish { font-size: 0.76rem; }
+.pct { font-weight: 700; font-variant-numeric: tabular-nums; }
+.pct.is-zero { color: #c3cbd7; font-weight: 500; }
+.pct.is-double { color: #2563eb; }
+.pct.is-rare { color: #0e7490; }
+.pct.is-epic { color: #6d28d9; }
+.pct.is-legend { color: #b45309; font-weight: 800; }
+.qty { margin: 0 7px 0 3px; color: var(--muted); font-size: 0.76rem; font-weight: 600; white-space: nowrap; }
+.mats-cell, .reward-cell { text-align: left; }
+.limit-cell { white-space: nowrap; }
+.limit-badge {
+  display: inline-block;
+  margin: 2px 2px;
+  padding: 1px 8px;
+  border: 1px solid #d5dde8;
+  border-radius: 999px;
+  background: #eef2f7;
+  color: #3d4a5a;
+  font-size: 0.74rem;
+  font-weight: 600;
+}
+.limit-none { color: #c3cbd7; }
 .mode-grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .note-list { margin: 0; padding-left: 22px; text-align: left; color: var(--ink-soft); font-size: 0.9rem; line-height: 1.9; }
 .note-list li { margin: 4px 0; }
