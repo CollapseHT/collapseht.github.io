@@ -7,7 +7,7 @@
   <meta name="description" content="Legend 1.6 傳說釣魚祭：水域與魚種、釣竿升級、兌換商店、里程碑與全水域傳說收藏。">
   <meta name="theme-color" content="#0f766e">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="assets/css/legend.css">
+  <link rel="stylesheet" href="assets/css/legend.css?v=2">
   <script src="assets/js/legend.js" defer></script>
 </head>
 <body id="top">
@@ -542,27 +542,33 @@
         "collection": [
           {
             "name": "黃金鯉魚",
-            "need": "×80"
+            "need": "×80",
+            "rarity": "傳說"
           },
           {
             "name": "翡翠龍魚",
-            "need": "×75"
+            "need": "×75",
+            "rarity": "傳說"
           },
           {
             "name": "黃金龍魚",
-            "need": "×70"
+            "need": "×70",
+            "rarity": "傳說"
           },
           {
             "name": "幻影魚",
-            "need": "×55"
+            "need": "×55",
+            "rarity": "傳說"
           },
           {
             "name": "深海魔龍",
-            "need": "×50"
+            "need": "×50",
+            "rarity": "傳說"
           },
           {
             "name": "傳說海神",
-            "need": "×45"
+            "need": "×45",
+            "rarity": "傳說"
           }
         ],
         "tradeoffTitle": "取捨：收藏 vs 道具補給 EX",
@@ -665,6 +671,7 @@
           </tbody>
         </table>
       </div>
+      <p class="fish-legend">稀有度：<span class="fish fish-r0">普通</span><span class="fish fish-r1">稀有</span><span class="fish fish-r2">史詩</span><span class="fish fish-r3">傳說</span></p>
     </section>
 
     <section class="card" id="rods" aria-labelledby="rods-title">
@@ -746,31 +753,18 @@
     <section class="card" id="collection" aria-labelledby="collection-title">
       <h2 class="card-title" id="collection-title">全水域傳說收藏</h2>
       <p class="card-sub">集滿六種傳說魚，可領變異幽靈離子槍 ×1（永久），每季限 1 次。</p>
-      <div class="mode-grid three">
-        <div class="mode">
-          <h3>黃金鯉魚</h3>
-          <p>×80</p>
-        </div>
-        <div class="mode">
-          <h3>翡翠龍魚</h3>
-          <p>×75</p>
-        </div>
-        <div class="mode">
-          <h3>黃金龍魚</h3>
-          <p>×70</p>
-        </div>
-        <div class="mode">
-          <h3>幻影魚</h3>
-          <p>×55</p>
-        </div>
-        <div class="mode">
-          <h3>深海魔龍</h3>
-          <p>×50</p>
-        </div>
-        <div class="mode">
-          <h3>傳說海神</h3>
-          <p>×45</p>
-        </div>
+      <div class="table-wrap">
+        <table class="center">
+          <thead><tr><th>傳說魚</th><th>稀有度</th><th>累積需求</th></tr></thead>
+          <tbody>
+            <tr><td><span class="fish fish-r3">黃金鯉魚</span></td><td>傳說</td><td>×80</td></tr>
+            <tr><td><span class="fish fish-r3">翡翠龍魚</span></td><td>傳說</td><td>×75</td></tr>
+            <tr><td><span class="fish fish-r3">黃金龍魚</span></td><td>傳說</td><td>×70</td></tr>
+            <tr><td><span class="fish fish-r3">幻影魚</span></td><td>傳說</td><td>×55</td></tr>
+            <tr><td><span class="fish fish-r3">深海魔龍</span></td><td>傳說</td><td>×50</td></tr>
+            <tr><td><span class="fish fish-r3">傳說海神</span></td><td>傳說</td><td>×45</td></tr>
+          </tbody>
+        </table>
       </div>
       <div class="subcard">
         <h3>取捨：收藏 vs 道具補給 EX</h3>
