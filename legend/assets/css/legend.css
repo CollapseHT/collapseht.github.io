@@ -571,6 +571,20 @@ audio { width: 100%; max-width: 280px; height: 38px; }
   font-weight: 600;
 }
 .limit-none { color: #c3cbd7; }
+.day-cell { color: var(--ink); font-weight: 700; white-space: nowrap; }
+.callout {
+  margin-top: 16px;
+  padding: 13px 18px;
+  border: 1px solid var(--brand-line);
+  border-left: 4px solid var(--brand);
+  border-radius: var(--radius-sm);
+  background: var(--brand-soft);
+  color: var(--ink-soft);
+  font-size: 0.92rem;
+  line-height: 1.85;
+  text-align: left;
+}
+.callout strong { color: var(--brand-dark); }
 .mode-grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .note-list { margin: 0; padding-left: 22px; text-align: left; color: var(--ink-soft); font-size: 0.9rem; line-height: 1.9; }
 .note-list li { margin: 4px 0; }
