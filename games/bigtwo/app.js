@@ -258,7 +258,7 @@ function handleMessage(msg) {
     S.seat = msg.seat;
     saveSession();
     if (msg.hand !== undefined) { /* 相容舊版 */ }
-    toast(`已進入房間 ${msg.code}${msg.isHost ? '（房主）' : ''}`, 1400);
+    if (!S.view) toast(`已進入房間 ${msg.code}${msg.isHost ? '（房主）' : ''}`, 1400);
     if (S.pendingSolo) {
       S.pendingSolo = false;
       act('start', {}, { silent: true });
