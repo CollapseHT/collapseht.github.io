@@ -7,13 +7,14 @@
   <meta name="description" content="Legend 1.6 伺服器資源包、備用下載方式與音效試聽。">
   <meta name="theme-color" content="#0f766e">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="assets/css/legend.css">
+  <link rel="stylesheet" href="assets/css/legend.css?v=4">
   <script src="assets/js/legend.js" defer></script>
 </head>
 <body id="top">
   <header class="topbar">
     <div class="wrap topbar-inner">
       <a class="brand" href="index.html">Legend 1.6 伺服器</a>
+      <a class="back" href="../index.html">回個人網站</a>
       <nav class="nav" aria-label="Legend 頁面">
         <a href="index.html" class="active" aria-current="page">資源包</a>
         <a href="boxes.html">箱子活動</a>
@@ -21,7 +22,6 @@
         <a href="rules.html">伺服器規則</a>
         <a href="fishing.html">釣魚祭</a>
         <a href="fishing-guide.html">釣魚祭攻略</a>
-        <a class="back" href="../index.html">回個人網站</a>
       </nav>
     </div>
   </header>
@@ -60,7 +60,8 @@
             "title": "1.6 魔王活動（開箱活動）",
             "note": "3/7 10:00 - 5/7 4:00",
             "href": "./boxes.html",
-            "button": "前往"
+            "button": "前往",
+            "status": "已結束"
           },
           {
             "title": "1.6 魔王活動（翻牌活動）",
@@ -72,6 +73,13 @@
             "title": "1.6 魔王活動（釣魚祭）",
             "note": "60 天限時 ‧ 每日 500 次",
             "href": "./fishing.html",
+            "button": "前往",
+            "status": "進行中"
+          },
+          {
+            "title": "釣魚祭攻略",
+            "note": "開局 4 天流程 ‧ 每日循環 ‧ 餌量預算",
+            "href": "./fishing-guide.html",
             "button": "前往"
           }
         ],
@@ -153,29 +161,46 @@
       <p class="card-sub">官方網站、伺服器規則與目前進行中的活動。</p>
       <div class="link-grid">
         <a class="link-card" href="https://legendserver.org/" target="_blank" rel="noopener">
-          <span class="link-card-title">Legend 官方網站</span>
-          <span class="link-card-note">另開新視窗 ‧ last update: ask Gaydg</span>
-          <span class="btn ghost small">前往</span>
+          <span class="link-card-main">
+            <span class="link-card-title">Legend 官方網站</span>
+            <span class="link-card-note">另開新視窗 ‧ last update: ask Gaydg</span>
+          </span>
+          <span class="link-card-go" aria-hidden="true">→</span>
         </a>
         <a class="link-card" href="./rules.html">
-          <span class="link-card-title">Legend 伺服器總規則</span>
-          <span class="link-card-note">群組 / 1.6 ‧ Ver4.2</span>
-          <span class="btn ghost small">前往</span>
+          <span class="link-card-main">
+            <span class="link-card-title">Legend 伺服器總規則</span>
+            <span class="link-card-note">群組 / 1.6 ‧ Ver4.2</span>
+          </span>
+          <span class="link-card-go" aria-hidden="true">→</span>
         </a>
-        <a class="link-card" href="./boxes.html">
-          <span class="link-card-title">1.6 魔王活動（開箱活動）</span>
-          <span class="link-card-note">3/7 10:00 - 5/7 4:00</span>
-          <span class="btn ghost small">前往</span>
+        <a class="link-card is-ended" href="./boxes.html">
+          <span class="link-card-main">
+            <span class="link-card-title">1.6 魔王活動（開箱活動）<span class="link-status">已結束</span></span>
+            <span class="link-card-note">3/7 10:00 - 5/7 4:00</span>
+          </span>
+          <span class="link-card-go" aria-hidden="true">→</span>
         </a>
         <a class="link-card" href="./flips.html">
-          <span class="link-card-title">1.6 魔王活動（翻牌活動）</span>
-          <span class="link-card-note">即日起 - 5/7 4:00</span>
-          <span class="btn ghost small">前往</span>
+          <span class="link-card-main">
+            <span class="link-card-title">1.6 魔王活動（翻牌活動）</span>
+            <span class="link-card-note">即日起 - 5/7 4:00</span>
+          </span>
+          <span class="link-card-go" aria-hidden="true">→</span>
         </a>
         <a class="link-card" href="./fishing.html">
-          <span class="link-card-title">1.6 魔王活動（釣魚祭）</span>
-          <span class="link-card-note">60 天限時 ‧ 每日 500 次</span>
-          <span class="btn ghost small">前往</span>
+          <span class="link-card-main">
+            <span class="link-card-title">1.6 魔王活動（釣魚祭）<span class="link-status">進行中</span></span>
+            <span class="link-card-note">60 天限時 ‧ 每日 500 次</span>
+          </span>
+          <span class="link-card-go" aria-hidden="true">→</span>
+        </a>
+        <a class="link-card" href="./fishing-guide.html">
+          <span class="link-card-main">
+            <span class="link-card-title">釣魚祭攻略</span>
+            <span class="link-card-note">開局 4 天流程 ‧ 每日循環 ‧ 餌量預算</span>
+          </span>
+          <span class="link-card-go" aria-hidden="true">→</span>
         </a>
       </div>
     </section>
