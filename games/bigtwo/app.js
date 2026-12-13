@@ -166,6 +166,7 @@ async function submitAuth() {
   }
   S.authToken = r.token;
   S.user = r.user;
+  errEl.textContent = '';
   try {
     localStorage.setItem('cw_auth', r.token);
     localStorage.setItem('cw_name', r.user.name || r.user.username);
