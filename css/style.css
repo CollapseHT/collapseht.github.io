@@ -1783,6 +1783,11 @@ footer p {
 @media (max-width: 560px) { .clip-grid { grid-template-columns: 1fr; } }
 
 /* ===== 線上小遊戲入口 ===== */
+.online-game-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
 .online-game-card {
     position: relative;
     display: flex;
@@ -1862,37 +1867,7 @@ footer p {
     letter-spacing: 0.08em;
     vertical-align: 2px;
 }
-.online-game-banner {
-    display: flex;
-    align-items: center;
-    gap: 1rem;
-    padding: 0.95rem 1.2rem;
-    margin: 1.4rem 0 0;
-    border-radius: 22px;
-    border: 1px solid rgba(255, 255, 255, 0.9);
-    background: linear-gradient(135deg, #fff8e7, #fde7f5);
-    box-shadow: var(--shadow-sm);
-}
-.online-game-banner .ogb-icon {
-    width: 46px;
-    height: 46px;
-    flex: none;
-    display: grid;
-    place-items: center;
-    border-radius: 14px;
-    font-size: 1.35rem;
-    background: #fff;
-    border: 1px solid #ffe3b8;
-}
-.online-game-banner .ogb-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.12rem; }
-.online-game-banner strong { font-size: 0.92rem; }
-.online-game-banner span:not(.new-badge) { color: var(--secondary-text); font-size: 0.78rem; }
-.online-game-banner .cute-btn { flex: none; }
 @media (max-width: 680px) {
     .online-game-card { flex-direction: column; text-align: center; padding: 1.2rem; }
     .online-game-info h3 { justify-content: center; }
-    .online-game-banner { flex-wrap: wrap; text-align: center; justify-content: center; }
-    .online-game-banner .ogb-text { flex-basis: 70%; }
-    .online-game-banner .cute-btn { width: 100%; }
 }
-
